@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { ITEMS, getItem } from "@/lib/data/items";
+import { priorMarginals } from "@/lib/data/misconceptions";
+import {
+  expectedInfoGain,
+  likelihood,
+  modelDriven,
+  predictive,
+  selectNext,
+  shouldStop,
+  updateWithExplanation,
+  updateWithPrediction,
+} from "@/lib/engine";
+import { CODES } from "@/lib/types";
+
+describe("response model", () => {
+  it("is a probability distribution for every item, held set and confidence", () => {
+    for (const item of ITEMS) {
+      const sets = [new Set(), new Set(item.relevant), new Set(item.relevant.slice(0, 1))];
+      for (const held of sets) {
+        for (const conf of [1, 2, 3] as const) {
+          const total = item.options.reduce((a, o) => a + likelihood(item, held as Set<never>, o.id, conf), 0);
+          expect(total).toBeCloseTo(1, 8);
+        }
+      }
+    }
+  });
+
+  it("puts most mass on the correct option when nothing is held", () => {
+    const item = getItem("brokenString");
+    const p = modelDriven(item, new Set());
+    expect(p.A).toBeGreaterThan(0.85);
+  });
+
+  it("puts most mass on the matching option when a misconception is held", () => {
+    const item = getItem("brokenString");
+    const p = modelDriven(item, new Set(["I5"]));
+    expect(p.B).toBeGreaterThan(0.85);
+  });
+});
+
+describe("Bayesian update", () => {
+  it("raises the matching misconception after a confident wrong prediction", () => {
+    const m0 = priorMarginals();
+    const m1 = updateWithPrediction(m0, getItem("brokenString"), "B", 3);
+    expect(m1.I5).toBeGreaterThan(m0.I5 + 0.3);
+    // CF option not chosen → CF goes down
+    expect(m1.CF).toBeLessThan(m0.CF);
+    // unrelated codes untouched
+    expect(m1.G3).toBe(m0.G3);
+  });
+
+  it("lowers the item's misconceptions after a correct prediction", () => {
+    const m0 = priorMarginals();
+    const m1 = updateWithPrediction(m0, getItem("brokenString"), "A", 3);
+    expect(m1.I5).toBeLessThan(m0.I5);
+    expect(m1.CF).toBeLessThan(m0.CF);
+  });
+
+  it("treats an unsure answer as weaker evidence than a certain one", () => {
+    const m0 = priorMarginals();
+    const sure = updateWithPrediction(m0, getItem("dropRace"), "B", 3);
+    const unsure = updateWithPrediction(m0, getItem("dropRace"), "B", 1);
+    expect(sure.G3).toBeGreaterThan(unsure.G3);
+    expect(unsure.G3).toBeGreaterThan(m0.G3);
+  });
+
+  it("keeps every marginal inside (0, 1)", () => {
+    let m = priorMarginals();
+    for (let i = 0; i < 20; i++) m = updateWithPrediction(m, getItem("icePuck"), "B", 3);
+    for (const c of CODES) {
+      expect(m[c]).toBeGreaterThan(0);
+      expect(m[c]).toBeLessThan(1);
+    }
+  });
+
+  it("applies explanation tags as soft evidence", () => {
+    const m0 = priorMarginals();
+    const m1 = updateWithExplanation(m0, getItem("brokenString"), [{ code: "I5", p: 0.9 }], false, false);
+    expect(m1.I5).toBeGreaterThan(m0.I5);
+    const m2 = updateWithExplanation(m0, getItem("brokenString"), [], true, true);
+    expect(m2.I5).toBeLessThan(m0.I5);
+  });
+});
+
+describe("item selection", () => {
+  it("gives every item with misconceptions a positive information gain at the prior", () => {
+    const m0 = priorMarginals();
+    for (const item of ITEMS) expect(expectedInfoGain(m0, item)).toBeGreaterThan(0);
+  });
+
+  it("predictive distribution sums to 1", () => {
+    const m0 = priorMarginals();
+    for (const item of ITEMS) {
+      const p = predictive(m0, item);
+      expect(Object.values(p).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 8);
+    }
+  });
+
+  it("never re-selects an answered item and returns null when all are answered", () => {
+    const m0 = priorMarginals();
+    const answered = new Set(ITEMS.slice(0, 11).map((i) => i.id));
+    expect(selectNext(m0, ITEMS, answered)?.id).toBe(ITEMS[11].id);
+    answered.add(ITEMS[11].id);
+    expect(selectNext(m0, ITEMS, answered)).toBeNull();
+  });
+
+  it("stops at the max budget and not before the minimum", () => {
+    const m0 = priorMarginals();
+    expect(shouldStop(m0, 2)).toBe(false);
+    expect(shouldStop(m0, 8)).toBe(true);
+  });
+});
+
+describe("item bank", () => {
+  it("has 12 items, valid correct options, and every code tested by at least 2 items", () => {
+    expect(ITEMS).toHaveLength(12);
+    const count: Record<string, number> = {};
+    for (const item of ITEMS) {
+      expect(item.options.map((o) => o.id)).toContain(item.correctOptionId);
+      const correct = item.options.find((o) => o.id === item.correctOptionId)!;
+      expect(correct.signature).toHaveLength(0);
+      for (const c of item.relevant) count[c] = (count[c] ?? 0) + 1;
+    }
+    for (const c of CODES) expect(count[c] ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it("produces finite positions over the whole duration for every option", () => {
+    for (const item of ITEMS) {
+      for (const o of item.options) {
+        for (let k = 0; k <= 20; k++) {
+          const t = (item.duration * k) / 20;
+          for (const b of o.motion.bodies(t)) {
+            expect(Number.isFinite(b.x)).toBe(true);
+            expect(Number.isFinite(b.y)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+});

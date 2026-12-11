@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/*
+ * Intuition Lab — "Strobe Plate" identity (FRONTEND_PLAN.md §3).
+ * Paper-grey pages like a lab notebook; every simulation is a black photographic plate on which motion is
+ * recorded as flash exposures (Edgerton's strobe photographs). Flash white = what really happens,
+ * sodium amber = the student's own thinking, blue = forces. All text pairs checked ≥ 4.5:1, control borders ≥ 3:1.
+ */
+@theme {
+  --color-paper: #e4e2dc;
+  --color-surface: #f1f0ec;
+  --color-surface-2: #dcd9d1;
+  --color-ink: #121110;
+  --color-ink-2: #4d4a43;
+  --color-ink-3: #5e5a51;
+  --color-line: #cfccc3;
+  --color-line-strong: #77736a;
+  --color-faint: #a9a59a;
+  --color-you: #ffb020;
+  --color-you-text: #8a5500;
+  --color-you-wash: #fbe7bf;
+  --color-stage: #0f0e0c;
+  --color-stage-line: #34312c;
+  --color-stage-text: #8e8a80;
+  --color-flash: #f6f3ea;
+  --color-force: #7fb2ff;
+  --color-ok: #2f6b45;
+  --color-warn: #8a5500;
+  --color-err: #a3241a;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+  --font-display: var(--font-big-shoulders), "Arial Narrow", ui-sans-serif, sans-serif;
+
+  --radius-card: 4px;
+  --radius-control: 3px;
+  --shadow-card: 0 1px 0 rgb(18 17 16 / 0.06);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-you);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.bg-stage :focus-visible,
+.bg-ink :focus-visible {
+  outline-color: var(--color-flash);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 h-10 text-[15px] font-semibold transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-primary {
+  @apply btn bg-ink text-paper hover:bg-[#2b2925];
+}
+@utility btn-secondary {
+  @apply btn border border-line-strong bg-surface text-ink hover:bg-surface-2;
+}
+@utility btn-flash {
+  @apply btn bg-flash text-ink hover:bg-white;
+}
+@utility btn-ghost {
+  @apply btn text-ink-2 hover:text-ink hover:bg-surface-2;
+}
+@utility card {
+  @apply rounded-[var(--radius-card)] border border-line bg-surface;
+}
+@utility eyebrow {
+  @apply font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-3;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-[3px] px-2 h-6 text-xs font-medium;
+}
+@utility stage-btn {
+  @apply inline-flex h-8 items-center justify-center gap-1 rounded-[3px] border border-stage-line px-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-stage-text transition-colors hover:border-[#5a564e] hover:text-flash cursor-pointer;
+}
+@utility stage-range {
+  accent-color: var(--color-flash);
+  height: 1.25rem;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
