@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { IntuitionRow } from "@/components/profile/IntuitionRow";
+import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
+import type { Marginals } from "@/lib/types";
+
+export function ProfileRail({
+  marginals,
+  previous,
+  answered,
+}: {
+  marginals: Marginals;
+  previous?: Marginals | null;
+  answered: number;
+}) {
+  const top = [...MISCONCEPTION_LIST].sort((a, b) => marginals[b.code] - marginals[a.code])[0];
+  const body = (
+    <div className="divide-y divide-line">
+      {MISCONCEPTION_LIST.map((mc) => (
+        <IntuitionRow
+          key={mc.code}
+          mc={mc}
+          p={marginals[mc.code]}
+          delta={previous ? marginals[mc.code] - previous[mc.code] : undefined}
+          compact
+        />
+      ))}
+    </div>
+  );
+  return (
+    <aside aria-label="Your intuition profile" className="card p-4 lg:sticky lg:top-20">
+      {/* Mobile: collapsible */}
+      <details className="lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+          <span>
+            <span className="eyebrow block">Intuition profile</span>
+            <span className="text-sm text-ink">
+              {answered === 0 ? (
+                "Updates after your first prediction"
+              ) : (
+                <>
+                  Top: {top.name} · <span className="font-mono">{Math.round(marginals[top.code] * 100)}%</span>
+                </>
+              )}
+            </span>
+          </span>
+          <span className="text-sm text-ink-2">Show</span>
+        </summary>
+        <div className="mt-2">{body}</div>
+      </details>
+      <div className="hidden lg:block">
+        <div className="flex items-baseline justify-between">
+          <h2 className="eyebrow">Intuition profile</h2>
+          <span className="font-mono text-[11px] text-ink-3">{answered} predictions</span>
+        </div>
+        <div className="mt-1">{body}</div>
+      </div>
+      <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">
+        Chance you hold each intuition, estimated from your predictions. Starts from assumed averages. Not a grade.{" "}
+        <Link href="/method" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+          How?
+        </Link>
+      </p>
+    </aside>
+  );
+}
