@@ -4,9 +4,19 @@
 
 [Live demo](#) ⏳ · [Video](#) ⏳ · [Devpost](https://constructed-2026.devpost.com/) · [Method & evaluation](#) ⏳
 
-<!-- hero GIF: prediction ghost vs real path on the Broken String scenario -->
+![Intuition Lab — Landing page with live Broken String simulation preview](docs/screenshots/landing.png)
 
 Built for **ConstructEd 2026** — "Build beyond the right answer to construct a new educational future."
+
+## Screenshots
+
+| Landing (`/`) | Interactive Lab (`/lab`) |
+|---|---|
+| ![Landing Page](docs/screenshots/landing.png) | ![Interactive Lab](docs/screenshots/lab.png) |
+
+| Method & Evaluation (`/method`) | Intuition Profile (`/profile`) |
+|---|---|
+| ![Method & Evaluation](docs/screenshots/method.png) | ![Intuition Profile](docs/screenshots/profile.png) |
 
 ## The problem
 
