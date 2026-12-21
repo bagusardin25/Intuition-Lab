@@ -244,12 +244,19 @@ export interface ReplyResult {
   source: "llm" | "fallback" | "mock";
 }
 
+/** Where the student is after a run: giving a reason, answering the coach's question, or reading the physics. */
+export type Step = "reason" | "coach" | "physics";
+
 export interface Response {
   itemId: string;
   optionId: string;
   confidence: Confidence;
   explanation?: string;
   explain?: ExplainResult;
+  /** the student's answer to the coach's question, and the coach's last word */
+  answer?: string;
+  closing?: string;
+  step?: Step;
   ts: number;
 }
 
@@ -273,4 +280,8 @@ export interface Session {
   responses: Response[];
   profile: Profile;
   done: boolean;
+  /** the scenario still on screen: predicted, but "Next" not pressed yet, so a reload can return to it */
+  open?: string | null;
+  /** the student chose to go on after the lab suggested stopping */
+  extended?: boolean;
 }

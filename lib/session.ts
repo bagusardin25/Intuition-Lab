@@ -2,10 +2,9 @@
 
 // Lab session state: responses + Bayesian profile, persisted in localStorage (no personal data).
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
-import { priorMarginals } from "@/lib/data/misconceptions";
-import { family, selectNext, shouldStop, updateWithExplanation, updateWithPrediction } from "@/lib/engine";
+import { useMemo, useSyncExternalStore } from "react";
+import { ITEMS } from "@/lib/data/items";
+import * as state from "@/lib/session-state";
 import type { Confidence, ExplainResult, Session } from "@/lib/types";
 
 const KEY = "il:session:v1";
@@ -19,19 +18,7 @@ let reservedId: string | null = null;
 function newSession(): Session {
   const id = reservedId ?? makeId();
   reservedId = null;
-  return {
-    id,
-    startedAt: Date.now(),
-    responses: [],
-    profile: { marginals: priorMarginals(), history: [] },
-    done: false,
-  };
-}
-
-function isValid(s: unknown): s is Session {
-  if (!s || typeof s !== "object") return false;
-  const x = s as Session;
-  return Array.isArray(x.responses) && !!x.profile && typeof x.profile.marginals === "object";
+  return state.newSession(id);
 }
 
 // --- tiny external store so every component sees the same session -------------------------
@@ -44,7 +31,7 @@ function read(): Session | null {
   try {
     const raw = window.localStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    current = isValid(parsed) ? parsed : null;
+    current = state.isSession(parsed) ? parsed : null;
   } catch {
     current = null;
   }
@@ -87,104 +74,35 @@ export function useHydrated(): boolean {
 
 // --- lab controller -----------------------------------------------------------------------
 
+/** Applies one change to the stored session. With an id: only if that session is still the current one. */
+function change(f: (s: Session) => Session, id?: string) {
+  const s = read();
+  if (s && (id === undefined || s.id === id)) write(f(s));
+}
+
+const actions = {
+  reset: () => write(newSession()),
+  predict: (itemId: string, optionId: string, confidence: Confidence) => write(state.predict(read() ?? newSession(), itemId, optionId, confidence)),
+  // `id`: the session the text was sent from, so a late reply cannot land in a session started since
+  explained: (id: string, itemId: string, text: string, result: ExplainResult) => change((s) => state.explained(s, itemId, text, result), id),
+  answered: (id: string, itemId: string, answer: string, closing: string) => change((s) => state.answered(s, itemId, answer, closing), id),
+  showPhysics: (itemId: string) => change((s) => state.goTo(s, itemId, "physics")),
+  next: () => change(state.leave),
+  finish: () => change(state.finish),
+  keepGoing: () => change(state.keepGoing),
+};
+
 export function useLabSession() {
-  const stored = useStoredSession();
-  const session = stored ?? null;
-
-  const answered = useMemo(() => new Set(session?.responses.map((r) => r.itemId) ?? []), [session]);
-
-  const nextItemId = useMemo(() => {
-    if (!session) return FIRST_ITEM_ID;
-    if (session.done) return null;
-    if (session.responses.length === 0) return FIRST_ITEM_ID;
-    const last = session.responses[session.responses.length - 1];
-    const next = selectNext(session.profile.marginals, ITEMS, answered, {
-      lastFamily: family(getItem(last.itemId)),
-    });
-    return next?.id ?? null;
-  }, [session, answered]);
-
-  const start = useCallback(() => {
-    const s = read() ?? newSession();
-    write(s);
-    return s;
-  }, []);
-
-  const reset = useCallback(() => write(newSession()), []);
-  const clear = useCallback(() => write(null), []);
-
-  const recordPrediction = useCallback((itemId: string, optionId: string, confidence: Confidence) => {
-    const s = read() ?? newSession();
-    const item = getItem(itemId);
-    const before = s.profile.marginals;
-    const after = updateWithPrediction(before, item, optionId, confidence);
-    const next: Session = {
-      ...s,
-      responses: [...s.responses.filter((r) => r.itemId !== itemId), { itemId, optionId, confidence, ts: Date.now() }],
-      profile: {
-        marginals: after,
-        history: [...s.profile.history, { itemId, source: "prediction", before, after }],
-      },
+  const session = useStoredSession();
+  return useMemo(() => {
+    const count = session?.responses.length ?? 0;
+    return {
+      session,
+      count,
+      nextItemId: state.nextItemId(session),
+      checkpoint: state.atCheckpoint(session),
+      remaining: ITEMS.length - count,
+      ...actions,
     };
-    write(next);
-    return { before, after };
-  }, []);
-
-  const recordExplanation = useCallback((itemId: string, explanation: string, result: ExplainResult) => {
-    const s = read();
-    if (!s) return null;
-    const item = getItem(itemId);
-    const resp = s.responses.find((r) => r.itemId === itemId);
-    if (!resp) return null;
-    const responses = s.responses.map((r) => (r.itemId === itemId ? { ...r, explanation, explain: result } : r));
-    // Only the AI coach's reading counts as evidence. The offline rules misread too many sentences for that.
-    if (result.source !== "llm") {
-      write({ ...s, responses });
-      return null;
-    }
-    const before = s.profile.marginals;
-    const after = updateWithExplanation(
-      before,
-      item,
-      result,
-      resp.optionId === item.correctOptionId,
-      s.profile.history.findLast((h) => h.itemId === itemId && h.source === "prediction")?.before,
-    );
-    write({
-      ...s,
-      responses,
-      profile: {
-        marginals: after,
-        history: [...s.profile.history, { itemId, source: "explanation", before, after }],
-      },
-    });
-    return { before, after };
-  }, []);
-
-  const finish = useCallback(() => {
-    const s = read();
-    if (s) write({ ...s, done: true });
-  }, []);
-
-  const resume = useCallback(() => {
-    const s = read();
-    if (s) write({ ...s, done: false });
-  }, []);
-
-  const stopSuggested = session ? shouldStop(session.profile.marginals, ITEMS, answered) : false;
-
-  return {
-    session,
-    answered,
-    nextItemId,
-    stopSuggested,
-    remaining: ITEMS.length - answered.size,
-    start,
-    reset,
-    clear,
-    recordPrediction,
-    recordExplanation,
-    finish,
-    resume,
-  };
+  }, [session]);
 }
