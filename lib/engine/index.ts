@@ -131,7 +131,7 @@ export function updateWithPrediction(
 /**
  * Evidence from the explanation tagger. A tag with probability p multiplies the odds of that misconception by
  * (1 + 9p), at most ×10, enough for a clearly stated wrong reason to outweigh one right prediction. The cap is
- * far below what evidence/tagger-eval.md would allow, because those sentences were constructed by us.
+ * far below what evidence/tagger-eval.json would allow, because those sentences were constructed by us.
  * A correct prediction whose reasoning was judged correct multiplies the odds of the item's misconceptions by 0.8.
  */
 const TAG_WEIGHT = 9;

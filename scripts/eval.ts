@@ -1,4 +1,4 @@
-// npm run eval -> evidence/eval-report.json and evidence/eval-report.md
+// npm run eval -> evidence/eval-report.json, plus a readable eval-report.md that stays local
 // Simulated learners only (see lib/eval/simulate.ts). Fixed seed: the numbers are the same on every run.
 
 import { mkdirSync, writeFileSync } from "node:fs";

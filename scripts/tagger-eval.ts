@@ -1,4 +1,4 @@
-// npm run eval:tagger -> evidence/tagger-eval.json and evidence/tagger-eval.md
+// npm run eval:tagger -> evidence/tagger-eval.json, plus a readable tagger-eval.md that stays local
 // Scores the offline rules, and Claude when ANTHROPIC_API_KEY is set, on the constructed explanations in
 // scripts/data/explanations.ts. With a key this makes 96 short API calls.
 

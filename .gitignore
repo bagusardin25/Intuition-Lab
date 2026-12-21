@@ -45,3 +45,7 @@ next-env.d.ts
 .env.local
 /test-results/
 /playwright-report/
+
+# notes: only the README is public
+*.md
+!README.md
