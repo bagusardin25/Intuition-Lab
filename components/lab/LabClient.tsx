@@ -14,7 +14,7 @@ import { explain } from "@/lib/api";
 import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTIONS, priorMarginals } from "@/lib/data/misconceptions";
 import { presentItem } from "@/lib/data/present";
-import { DEFAULT_STOP } from "@/lib/engine";
+import { DEFAULT_STOP, timesTested } from "@/lib/engine";
 import { useHydrated, useLabSession, useOrderSeed } from "@/lib/session";
 import type { Code, Confidence, ExplainResult, Marginals } from "@/lib/types";
 
@@ -83,6 +83,7 @@ export function LabClient() {
   const marginals = lab.session?.profile.marginals ?? priorMarginals();
   const shown = phase === "run" && itemStart ? itemStart : marginals;
   const answeredCount = lab.session?.responses.length ?? 0;
+  const tested = useMemo(() => timesTested(ITEMS, lab.answered), [lab.answered]);
   const position = item ? (lab.answered.has(item.id) ? answeredCount : answeredCount + 1) : answeredCount;
 
   const run = () => {
@@ -219,7 +220,7 @@ export function LabClient() {
               </button>
             </div>
           </section>
-          <ProfileRail marginals={marginals} answered={answeredCount} />
+          <ProfileRail marginals={marginals} answered={answeredCount} tested={tested} />
         </div>
       </main>
     );
@@ -367,7 +368,7 @@ export function LabClient() {
             </div>
           )}
           <div className={phase === "predict" ? "hidden lg:block" : ""}>
-            <ProfileRail marginals={shown} previous={phase === "reveal" ? itemStart : null} answered={answeredCount} />
+            <ProfileRail marginals={shown} previous={phase === "reveal" ? itemStart : null} answered={answeredCount} tested={tested} />
             <p className="mt-3 px-1 text-xs text-ink-3">
               New here?{" "}
               <Link href="/method" className="underline underline-offset-2 hover:text-ink">

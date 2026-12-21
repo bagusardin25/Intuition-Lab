@@ -1,7 +1,9 @@
 import type { Misconception } from "@/lib/types";
 
-export function verdict(p: number): string {
-  if (p >= 0.8) return "likely";
+/** In words, with the number of scenarios behind it: one scenario is never enough for "likely". */
+export function verdict(p: number, tested: number): string {
+  if (tested === 0) return "not tested yet";
+  if (p >= 0.8) return tested < 2 ? "possible, tested once" : "likely";
   if (p >= 0.6) return "leaning yes";
   if (p > 0.4) return "unsure";
   if (p > 0.2) return "leaning no";
@@ -11,11 +13,14 @@ export function verdict(p: number): string {
 export function IntuitionRow({
   mc,
   p,
+  tested,
   delta,
   compact,
 }: {
   mc: Misconception;
   p: number;
+  /** how many answered scenarios test this intuition */
+  tested: number;
   delta?: number;
   compact?: boolean;
 }) {
@@ -26,7 +31,8 @@ export function IntuitionRow({
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
           <span className={`font-medium text-ink ${compact ? "text-sm" : "text-[15px]"}`}>{mc.name}</span>
-          <span className="ml-2 font-mono text-[10px] text-ink-3">{mc.code}</span>
+          {compact && tested === 0 && <span className="ml-2 text-[11px] text-ink-3">not tested</span>}
+          {compact && tested === 1 && p >= 0.6 && <span className="ml-2 text-[11px] text-you-text">tested once</span>}
         </div>
         <div className="flex shrink-0 items-baseline gap-2">
           {d !== 0 && (
@@ -43,7 +49,7 @@ export function IntuitionRow({
       </div>
       <div className="relative mt-1.5 h-1.5 bg-surface-2" aria-hidden="true">
         <div
-          className={`h-full transition-[width,background-color] duration-700 ease-out ${p >= 0.6 ? "bg-you" : "bg-ink-3/70"}`}
+          className={`h-full transition-[width,background-color] duration-700 ease-out ${tested === 0 ? "bg-ink-3/30" : p < 0.6 ? "bg-ink-3/70" : tested === 1 ? "bg-you/50" : "bg-you"}`}
           style={{ width: `${Math.max(2, pct)}%` }}
         />
         {/* the lab is confident below 20 % and above 80 % */}

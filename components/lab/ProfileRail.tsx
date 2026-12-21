@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { IntuitionRow } from "@/components/profile/IntuitionRow";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
-import type { Marginals } from "@/lib/types";
+import { count } from "@/lib/text";
+import type { Code, Marginals } from "@/lib/types";
 
 export function ProfileRail({
   marginals,
   previous,
   answered,
+  tested,
 }: {
   marginals: Marginals;
   previous?: Marginals | null;
   answered: number;
+  tested: Record<Code, number>;
 }) {
   const top = [...MISCONCEPTION_LIST].sort((a, b) => marginals[b.code] - marginals[a.code])[0];
   const body = (
@@ -22,6 +25,7 @@ export function ProfileRail({
           key={mc.code}
           mc={mc}
           p={marginals[mc.code]}
+          tested={tested[mc.code]}
           delta={previous ? marginals[mc.code] - previous[mc.code] : undefined}
           compact
         />
@@ -29,7 +33,7 @@ export function ProfileRail({
     </div>
   );
   return (
-    <aside aria-label="Your intuition profile" className="card p-4 lg:sticky lg:top-20">
+    <aside aria-label="Your intuition profile" className="card p-4">
       {/* Mobile: collapsible */}
       <details className="lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
@@ -52,7 +56,7 @@ export function ProfileRail({
       <div className="hidden lg:block">
         <div className="flex items-baseline justify-between">
           <h2 className="eyebrow">Intuition profile</h2>
-          <span className="font-mono text-[11px] text-ink-3">{answered} predictions</span>
+          <span className="font-mono text-[11px] text-ink-3">{count(answered, "prediction")}</span>
         </div>
         <div className="mt-1">{body}</div>
       </div>
