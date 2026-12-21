@@ -46,7 +46,7 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
                 mode="thumb"
                 optionId={o.id}
                 className="w-28 shrink-0 overflow-hidden rounded-[3px] border border-stage-line lg:hidden"
-                label={`Option ${o.id}: ${o.label}`}
+                label={`Option ${o.letter ?? o.id}: ${o.label}`}
               />
               <span className="flex min-w-0 items-start gap-2.5">
                 <span
@@ -55,7 +55,7 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
                     checked ? "border-ink bg-you text-ink" : "border-line-strong text-ink-2"
                   }`}
                 >
-                  {o.id}
+                  {o.letter ?? o.id}
                 </span>
                 <span className="text-sm leading-snug text-ink">{o.label}</span>
               </span>

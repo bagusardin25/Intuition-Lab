@@ -83,6 +83,19 @@ describe("Bayesian update", () => {
   });
 });
 
+describe("right answer, wrong reason", () => {
+  it("leaves the intuition above its starting value when the student states it", () => {
+    const m0 = priorMarginals();
+    const item = getItem("brokenString");
+    const m1 = updateWithPrediction(m0, item, "A", 3);
+    const m2 = updateWithExplanation(m1, item, [{ code: "CF", p: 0.9 }], false, true);
+    expect(m1.CF).toBeLessThan(m0.CF);
+    expect(m2.CF).toBeGreaterThan(m0.CF);
+    // the intuition that was not mentioned stays where the prediction left it
+    expect(m2.I5).toBe(m1.I5);
+  });
+});
+
 describe("item selection", () => {
   it("gives every item with misconceptions a positive information gain at the prior", () => {
     const m0 = priorMarginals();

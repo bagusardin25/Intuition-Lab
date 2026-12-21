@@ -65,14 +65,14 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link href="/lab" className="btn-primary h-11 px-5">
-              Start the 5-minute lab
+              Start the lab
             </Link>
             <Link href="/method" className="btn-secondary h-11 px-5">
               How it’s evaluated
             </Link>
           </div>
           <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-3">
-            No signup · 5–8 predictions · answers stay in your browser
+            No signup · up to 8 predictions · no grades
           </p>
         </div>
         <LandingDemo />
@@ -175,7 +175,7 @@ export default function Home() {
       <section className="bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-12 sm:px-6">
           <p className="max-w-2xl font-display text-[28px] font-bold uppercase leading-tight sm:text-[34px]">
-            Five minutes, five to eight predictions, one honest picture of how you think about motion.
+            Up to eight predictions, one honest picture of how you think about motion.
           </p>
           <Link href="/lab" className="btn-flash h-11 px-5">
             Start the lab

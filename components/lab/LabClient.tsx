@@ -13,9 +13,10 @@ import { ProfileRail } from "@/components/lab/ProfileRail";
 import { explain } from "@/lib/api";
 import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTIONS, priorMarginals } from "@/lib/data/misconceptions";
+import { presentItem } from "@/lib/data/present";
 import { DEFAULT_STOP } from "@/lib/engine";
-import { useHydrated, useLabSession } from "@/lib/session";
-import type { Confidence, ExplainResult, Marginals } from "@/lib/types";
+import { useHydrated, useLabSession, useOrderSeed } from "@/lib/session";
+import type { Code, Confidence, ExplainResult, Marginals } from "@/lib/types";
 
 type Phase = "predict" | "run" | "reveal";
 
@@ -23,6 +24,23 @@ interface CoachState {
   status: "idle" | "busy" | "done" | "skipped";
   explanation?: string;
   result?: ExplainResult;
+  /** what the explanation changed in the profile */
+  moves?: ProfileMove[];
+}
+
+interface ProfileMove {
+  code: Code;
+  from: number;
+  to: number;
+}
+
+/** The biggest changes between two profiles, in whole percent. */
+function profileMoves(before: Marginals, after: Marginals): ProfileMove[] {
+  return (Object.keys(after) as Code[])
+    .map((code) => ({ code, from: Math.round(before[code] * 100), to: Math.round(after[code] * 100) }))
+    .filter((x) => Math.abs(x.to - x.from) >= 5)
+    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
+    .slice(0, 3);
 }
 
 export function LabClient() {
@@ -38,6 +56,7 @@ export function LabClient() {
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [itemStart, setItemStart] = useState<Marginals | null>(null);
+  const [itemPredicted, setItemPredicted] = useState<Marginals | null>(null);
   const [coach, setCoach] = useState<CoachState>({ status: "idle" });
   const [introClosed, setIntroClosed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -55,10 +74,12 @@ export function LabClient() {
     setConfidence(null);
     setHover(null);
     setItemStart(null);
+    setItemPredicted(null);
     setCoach({ status: "idle" });
   }, []);
 
-  const item = activeId ? getItem(activeId) : null;
+  const orderSeed = useOrderSeed();
+  const item = useMemo(() => (activeId ? presentItem(getItem(activeId), orderSeed) : null), [activeId, orderSeed]);
   const marginals = lab.session?.profile.marginals ?? priorMarginals();
   const shown = phase === "run" && itemStart ? itemStart : marginals;
   const answeredCount = lab.session?.responses.length ?? 0;
@@ -67,8 +88,9 @@ export function LabClient() {
   const run = () => {
     if (!item || !choice || !confidence) return;
     setCurrentId(item.id);
-    const { before } = lab.recordPrediction(item.id, choice, confidence);
+    const { before, after } = lab.recordPrediction(item.id, choice, confidence);
     setItemStart(before);
+    setItemPredicted(after);
     setPhase("run");
   };
 
@@ -87,20 +109,16 @@ export function LabClient() {
     requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
   };
 
-  // biggest profile moves since this item started: shown in the outcome card and announced to screen readers
-  const changes = useMemo(() => {
-    if (phase !== "reveal" || !itemStart) return [];
-    return (Object.keys(marginals) as (keyof Marginals)[])
-      .map((c) => ({ c, from: Math.round(itemStart[c] * 100), to: Math.round(marginals[c] * 100) }))
-      .filter((x) => Math.abs(x.to - x.from) >= 5)
-      .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
-      .slice(0, 3);
-  }, [phase, itemStart, marginals]);
+  // what the prediction changed: shown in the outcome card and announced to screen readers
+  const changes = useMemo(
+    () => (phase === "reveal" && itemStart && itemPredicted ? profileMoves(itemStart, itemPredicted) : []),
+    [phase, itemStart, itemPredicted],
+  );
   const announce =
     phase !== "reveal"
       ? ""
       : changes.length
-        ? `Profile updated. ${changes.map((x) => `${MISCONCEPTIONS[x.c].name}: ${x.from}% to ${x.to}%`).join(". ")}.`
+        ? `Profile updated. ${changes.map((x) => `${MISCONCEPTIONS[x.code].name}: ${x.from}% to ${x.to}%`).join(". ")}.`
         : "Profile updated.";
 
   const sendExplanation = async (text: string) => {
@@ -115,8 +133,8 @@ export function LabClient() {
       explanation: text,
       topHypotheses: top,
     });
-    lab.recordExplanation(item.id, text, result);
-    setCoach({ status: "done", explanation: text, result });
+    const change = lab.recordExplanation(item.id, text, result);
+    setCoach({ status: "done", explanation: text, result, moves: change ? profileMoves(change.before, change.after) : [] });
   };
 
   const goNext = () => {
@@ -210,7 +228,7 @@ export function LabClient() {
   const chosen = item.options.find((o) => o.id === choice);
   const correct = choice === item.correctOptionId;
   const diagnosed = !correct && chosen ? chosen.signature.map((c) => MISCONCEPTIONS[c]) : [];
-  const planned = Math.max(DEFAULT_STOP.minItems, Math.min(DEFAULT_STOP.maxItems, answeredCount + 1));
+  const planned = position <= DEFAULT_STOP.maxItems ? DEFAULT_STOP.maxItems : ITEMS.length;
 
   const explained = coach.status === "done" || coach.status === "skipped";
 
@@ -238,8 +256,8 @@ export function LabClient() {
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-ink-2" aria-hidden="true">
             <li className="eyebrow self-center">Profile</li>
             {changes.map((x) => (
-              <li key={x.c}>
-                {MISCONCEPTIONS[x.c].name}{" "}
+              <li key={x.code}>
+                {MISCONCEPTIONS[x.code].name}{" "}
                 <span className={`font-mono ${x.to > x.from ? "text-you-text" : "text-ink-3"}`}>
                   {x.from}% → {x.to}%
                 </span>
@@ -263,7 +281,7 @@ export function LabClient() {
           <CoachThinking />
         </>
       )}
-      {coach.status === "done" && coach.result && coach.explanation && <CoachReply result={coach.result} explanation={coach.explanation} />}
+      {coach.status === "done" && coach.result && coach.explanation && <CoachReply result={coach.result} explanation={coach.explanation} moves={coach.moves ?? []} />}
     </div>
   );
 
@@ -277,7 +295,7 @@ export function LabClient() {
           <div className="flex items-center justify-between gap-3">
             <p className="eyebrow">
               Scenario {position}
-              <span className="text-ink-3/70"> / ~{planned}</span> · {item.view === "top" ? "top view" : "side view"}
+              <span className="text-ink-3/70"> / up to {planned}</span> · {item.view === "top" ? "top view" : "side view"}
             </p>
             <div className="flex items-center gap-2">
               <ol className="hidden items-center gap-1 sm:flex" aria-label="Progress">
@@ -328,7 +346,7 @@ export function LabClient() {
           {phase === "reveal" && explained && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <p className="text-sm text-ink-3">
-                {coach.status === "done" ? "Think about the coach’s question — the next scenario tests a related idea." : "Explanations sharpen the profile, but skipping is fine."}
+                {coach.status === "done" ? "Think about the coach’s question — the next scenario tests a related idea." : "Explaining helps the idea stick, but skipping is fine."}
               </p>
               <button className="btn-primary" onClick={goNext} autoFocus>
                 {lab.stopSuggested && !keepGoing ? "See what we found" : "Next scenario →"}

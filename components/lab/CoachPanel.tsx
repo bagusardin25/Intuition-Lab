@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { MISCONCEPTIONS } from "@/lib/data/misconceptions";
-import type { ExplainResult } from "@/lib/types";
+import type { Code, ExplainResult } from "@/lib/types";
 
 const MAX = 400;
 
@@ -77,13 +77,21 @@ export function CoachThinking() {
   );
 }
 
-export function CoachReply({ result, explanation }: { result: ExplainResult; explanation: string }) {
+export function CoachReply({
+  result,
+  explanation,
+  moves,
+}: {
+  result: ExplainResult;
+  explanation: string;
+  moves: { code: Code; from: number; to: number }[];
+}) {
   const sourceLabel =
     result.source === "llm"
-      ? `AI coach · ${result.provider ?? ""}${result.model ? ` · ${result.model}` : ""}`
+      ? `AI coach${result.model ? ` · ${result.model}` : ""}`
       : result.source === "mock"
-        ? "Preview coach · offline rules (AI coach not connected yet)"
-        : "Offline coach · AI unavailable, rule-based reply";
+        ? "Preview coach · offline rules"
+        : "Offline coach · simple rules, profile unchanged";
   const strong = result.tags.filter((t) => t.p >= 0.5);
   return (
     <div className="space-y-3">
@@ -94,6 +102,20 @@ export function CoachReply({ result, explanation }: { result: ExplainResult; exp
       <div className="max-w-[92%] rounded-[var(--radius-card)] rounded-bl-sm border border-line bg-surface px-4 py-3">
         <p className="text-[15px] leading-relaxed text-ink">{result.coachReply}</p>
         <p className="mt-2.5 border-l-2 border-you pl-3 text-[16px] font-semibold leading-snug text-ink">{result.followUp}</p>
+        {moves.length > 0 && (
+          <p className="mt-3 text-xs text-ink-2">
+            Your reason moved{" "}
+            {moves.map((m, i) => (
+              <span key={m.code}>
+                {i > 0 && ", "}
+                {MISCONCEPTIONS[m.code].name}{" "}
+                <span className={`font-mono ${m.to > m.from ? "text-you-text" : "text-ink-3"}`}>
+                  {m.from}% → {m.to}%
+                </span>
+              </span>
+            ))}
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
           {strong.map((t) => (
             <span key={t.code} className="chip bg-surface-2 text-ink-2">

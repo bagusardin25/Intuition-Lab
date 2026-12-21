@@ -26,7 +26,7 @@ export function ProfileClient() {
         <p className="eyebrow">Your profile</p>
         <h1 className="mt-3 font-display text-[44px] font-extrabold uppercase leading-none sm:text-[56px]">Nothing to show yet.</h1>
         <p className="mt-4 max-w-lg text-[17px] text-ink-2">
-          Your profile is built from your predictions. Make a few in the lab — it takes about five minutes.
+          Your profile is built from your predictions. Make a few in the lab first.
         </p>
         <Link href="/lab" className="btn-primary mt-8 h-11 px-5">
           Start the lab
@@ -56,7 +56,7 @@ export function ProfileClient() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <p className="eyebrow">Your intuition profile · {session.responses.length} predictions</p>
-      <h1 className="mt-3 font-display text-[40px] font-extrabold uppercase leading-[0.95] sm:text-[56px]">
+      <h1 className="mt-3 font-display text-[40px] font-extrabold uppercase leading-[1.15] sm:text-[56px]">
         {likely.length === 0 ? (
           <>Your intuitions look Newtonian so far.</>
         ) : (

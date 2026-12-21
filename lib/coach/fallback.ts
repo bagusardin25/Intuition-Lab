@@ -1,78 +1,105 @@
-// Rule-based coach: used as the P5 preview coach and, from P7 on, as the fallback when every
-// LLM provider fails. Keyword tagging is deliberately conservative (it abstains when unsure).
+// Offline coach: answers when no AI provider is configured or all of them fail.
+// It recognises common phrasings only and stays silent when unsure. Because keyword rules misread people more
+// often than an LLM does, its tags are shown to the student but never move the Intuition Profile
+// (see recordExplanation in lib/session.ts). Measured by `npm run eval:tagger`.
 
 import { getItem } from "@/lib/data/items";
 import type { Code, ExplainRequest, ExplainResult, ExplainTag } from "@/lib/types";
 
 const PATTERNS: Record<Code, RegExp[]> = {
   I3: [
-    /run(s|ning)? out/i,
-    /los(e|es|ing) (its |the |all )?(force|energy|momentum|speed|push)/i,
-    /(force|energy|push|momentum) (wears|dies|fades|goes) (off|away|out)?/i,
-    /(eventually|naturally|always) (slow|stop)/i,
-    /(slows?|stops?) (down )?(because|since|as) (it|the)/i,
-    /used up/i,
+    /\brun(s|ning)? out of (force|energy|momentum|speed|push|steam)/i,
+    /\blos(e|es|ing) (its |the |all )?(force|energy|momentum|push)/i,
+    /\b(force|energy|push|momentum|hit|thrust)\b.{0,30}\b(wears? off|dies (off|out)|fades?|gets? used up|is gone|(getting|gets) weaker)/i,
+    /\b(eventually|naturally|always|slowly) (slows?|stops?|los(e|es))\b/i,
+    /\bslows? down (on its own|by itself|over time|naturally)/i,
+    /\bused up\b/i,
+    /\beverything (stops|slows)/i,
   ],
   I5: [
-    /keeps? (on )?(curving|circling|spinning|turning|going round|going around)/i,
-    /still (has|have) (the )?(spin|curve|circular)/i,
-    /(remembers?|used to) (the )?(circle|curve)/i,
-    /continues? (to )?(curve|circle|spin)/i,
+    /\b(keeps?|carry|carries|continues?|still) (on )?(to )?(curv|circl|spin|turn|bend|going (a)?round)/i,
+    /\bstill (has|have) (the |its |some )?(spin|curve|circular)/i,
+    /\b(used to|remembers?) (the |moving |going )?(in a )?(circle|curve|curving|(a)?round)/i,
+    /\bcircular (momentum|motion|force) (left|still|is (just )?(dying|fading))/i,
+    /\bpath stays (bent|curved)/i,
   ],
   CF: [
-    /centrifugal/i,
-    /(flung|thrown|pushed|pulled|flies|fly|shoots?) (straight )?out(ward|wards)?/i,
-    /outward (force|push)/i,
-    /away from the (centre|center|middle)/i,
+    /\bcentrifugal/i,
+    /\b(flung|thrown|pushed|pulled|flies|shoots?|throws it) (straight )?(out(ward|wards)?|away from the (centre|center|middle))\b/i,
+    /\boutward(s)? (force|push|pull)/i,
+    /\b(push|pull)(es|ed|s)? (it |you )?(out|outward|outwards|to the outside)\b/i,
   ],
   G3: [
-    /heav(y|ier).{0,40}(fall|falls|drop|drops|land|lands|hit|hits).{0,20}(fast|faster|first|sooner|earlier|quicker)/i,
-    /(more|bigger) (mass|weight).{0,40}(fall|falls|drop|drops|land|lands).{0,20}(fast|faster|first|sooner)/i,
-    /gravity pulls? (harder|more) .{0,30}(so|therefore).{0,20}(fast|faster|first)/i,
+    /\bheav(y|ier)\b.{0,40}\b(falls?|drops?|lands?|hits|gets (down|there))\b.{0,20}\b(fast|faster|first|sooner|earlier|quicker)/i,
+    /\b(more|bigger) (mass|weight)\b.{0,30}\b(more speed|(falls?|drops?|lands?).{0,20}(fast|faster|first|sooner))/i,
+    /\bgravity pulls? (harder|more)\b.{0,30}\bso\b.{0,25}\b(fast|faster|first|quicker|sooner)/i,
+    /\btoo (short|low|small)\b.{0,30}\bheav(y|ier)/i,
   ],
   G5: [
-    /gravity (takes over|kicks in|starts|only)/i,
-    /(until|once|after) .{0,30}(slows?|runs? out|wears? off|stops?).{0,30}(fall|drop)/i,
-    /(forward|sideways) (speed|motion|force) (holds?|keeps?) it up/i,
-    /then (it )?(falls|drops) straight down/i,
+    /\bgravity\b.{0,12}\b(takes over|kicks in|gets its turn)/i,
+    /\bgravity (does not|doesn'?t|only) (really )?(act|start|pull|work)s?\b.{0,12}\b(until|once|after|when)/i,
+    /\b(until|once|after)\b.{0,35}\b(slows?|runs? out|wears? off|stops?|finished|loses its speed)\b.{0,30}\b(falls?|drops?|gravity)/i,
+    /\b(forward|sideways) (speed|motion|force|push) (holds?|keeps?) it up/i,
   ],
   AF2: [
-    /needs? (a |some )?(force|push|engine) to (keep )?(move|moving|going)/i,
-    /nothing (is )?(pushing|keeping) it/i,
-    /no (force|push|engine).{0,25}(stop|stops|won.?t move|can.?t move|falls straight)/i,
-    /force (in|along) the direction (of|it.?s) (motion|moving)/i,
-    /(something|a force) (must|has to) (keep|be) push/i,
+    /\b(needs?|must have|has to have) (a |some )?(force|push|engine) to (keep )?(move|moving|going)/i,
+    /\bnothing (is |left )?(to )?(pushing|keeping|keep|push)\b/i,
+    /\b(no|without (a|an|any)) (force|push|engine)\b.{0,25}\b(stops?|won'?t (move|keep)|can'?t (move|keep)|falls straight)/i,
+    /\b(something|a force) (must|has to) (be )?(keep|push)/i,
+    /\bforce\b.{0,20}\b(stays with|carries) (it|the)/i,
+    /\bmoving\b.{0,12}\bso there (has to|must) be a (force|push)/i,
   ],
   CI: [
-    /last (force|push)/i,
-    /goes? (in )?the (direction|way) (the )?(engine|thruster|force|push) (points|pushes|is)/i,
-    /(in between|halfway|average of|splits? the difference)/i,
-    /turns? (straight )?(up|sharp)/i,
+    /\b(last|newest|latest) (force|push)\b/i,
+    /\b(only )?(goes|moves)( only)? in the (direction|way) (of |that )?(the )?(engine|thruster|force|push)/i,
+    /\b(engine|thruster|force|push) points\b.{0,20}\bso (that|it)/i,
+    /\b(in between|halfway|average of|splits? the difference)\b/i,
+    /\breplaces the (old|first) (motion|direction)/i,
   ],
   AR1: [
-    /(bigger|heavier|more mass|truck).{0,40}(more|greater|harder|stronger) (force|push|impact)/i,
-    /(car|smaller|lighter).{0,40}(less|smaller|weaker) (force|push)/i,
-    /truck (pushes|hits) harder/i,
+    /\b(bigger|heavier|more mass|massive|trucks?)\b.{0,30}\b(more|greater|bigger|harder|stronger) (force|push|impact)/i,
+    /\btruck\b.{0,25}\b(push(es|ed)?|hits?) (harder|more)/i,
+    /\btruck must push (more|harder)/i,
+    /\b(car|smaller|lighter)\b.{0,30}\b(less|smaller|weaker) (force|push)/i,
+    /\bcar gets hit (way |much |a lot )?(more|harder)/i,
   ],
 };
 
 const CORRECT_REASONING: RegExp[] = [
-  /newton/i,
-  /inertia/i,
-  /(same|equal|equally) (acceleration|force|time|speed)/i,
-  /no (force|friction).{0,30}(keeps?|stays?|same|constant)/i,
-  /tangent/i,
-  /equal and opposite/i,
-  /(straight line|constant velocity|constant speed)/i,
+  /\bnewton'?s (first|second|third|1st|2nd|3rd)/i,
+  /\binertia\b/i,
+  /\bsame (acceleration|time|speed|forward speed)/i,
+  /\bno (force|friction)\b.{0,40}\b(keeps?|stays?|same|constant|straight)/i,
+  /\btangent/i,
+  /\bequal and opposite/i,
+  /\b(straight line|goes straight|constant (velocity|speed|acceleration))/i,
+  /\bmass\b.{0,15}\bcancels?/i,
+  /\bnet force is (zero|0)/i,
 ];
+
+const CLAUSE_BREAK = /[.;:!?,]|\b(?:but|because|since|although|though|so|then|while)\b/gi;
+const REJECTS = /\b(no|not|never|nothing|none|isn'?t|aren'?t|wasn'?t|doesn'?t|don'?t|didn'?t|won'?t|wouldn'?t|can'?t|cannot|no longer|used to (?:think|believe)|forgot(?: that)?)\b/i;
+
+/** Is the idea at `index` being rejected? True when the words before it in the same clause negate it. */
+function isRejected(text: string, index: number): boolean {
+  const before = text.slice(0, index);
+  let from = 0;
+  for (const m of before.matchAll(CLAUSE_BREAK)) from = m.index + m[0].length;
+  return REJECTS.test(before.slice(from));
+}
+
+const states = (text: string, re: RegExp): boolean => {
+  const m = re.exec(text);
+  return m !== null && !isRejected(text, m.index);
+};
 
 export function tagExplanation(text: string, relevant: Code[]): ExplainTag[] {
   const tags: ExplainTag[] = [];
   for (const code of Object.keys(PATTERNS) as Code[]) {
-    const hits = PATTERNS[code].filter((re) => re.test(text)).length;
-    if (hits === 0) continue;
-    const base = relevant.includes(code) ? 0.7 : 0.55;
-    tags.push({ code, p: Math.min(0.9, base + 0.1 * (hits - 1)) });
+    // An intuition this scenario does not test is more likely a misreading than a finding.
+    if (!relevant.includes(code)) continue;
+    const hits = PATTERNS[code].filter((re) => states(text, re)).length;
+    if (hits > 0) tags.push({ code, p: Math.min(0.9, 0.7 + 0.1 * (hits - 1)) });
   }
   return tags.sort((a, b) => b.p - a.p);
 }
@@ -163,24 +190,30 @@ export function fallbackExplain(req: ExplainRequest, source: "fallback" | "mock"
   const predictionCorrect = req.optionId === req.correctOptionId;
   const chosen = item.options.find((o) => o.id === req.optionId);
   const tags = tagExplanation(req.explanation, item.relevant);
-  const strongest = tags[0]?.code ?? (predictionCorrect ? undefined : chosen?.signature[0]);
-  const correctReasoning = CORRECT_REASONING.some((re) => re.test(req.explanation));
-  const reasoningCorrect: boolean | null = tags.length > 0 ? false : correctReasoning ? true : null;
+  const soundReasoning = tags.length === 0 && CORRECT_REASONING.some((re) => states(req.explanation, re));
+  const heard = tags[0]?.code;
+  // Without a tag, a wrong prediction still says something: the option itself follows from an intuition.
+  const behindChoice = predictionCorrect || soundReasoning ? undefined : chosen?.signature[0];
+  const reasoningCorrect: boolean | null = tags.length > 0 ? false : soundReasoning ? true : null;
 
   const q = QUESTIONS[item.id] ?? {};
   let coachReply: string;
   let followUp: string;
-  if (predictionCorrect && tags.length === 0) {
-    coachReply = correctReasoning
+  if (predictionCorrect && heard) {
+    coachReply = `Right answer — but ${REPLIES[heard].charAt(0).toLowerCase()}${REPLIES[heard].slice(1)} That idea would get other situations wrong.`;
+    followUp = q[heard] ?? q.default ?? "What force is acting at that moment?";
+  } else if (predictionCorrect) {
+    coachReply = soundReasoning
       ? "Your prediction and your reasoning line up with what happened."
       : "Your prediction matched what happened. Let's check the reasoning holds up.";
     followUp = q.ok ?? "Can you explain it using the idea of forces changing motion?";
-  } else if (predictionCorrect && strongest) {
-    coachReply = `Right answer — but ${REPLIES[strongest].charAt(0).toLowerCase()}${REPLIES[strongest].slice(1)} That idea would get other situations wrong.`;
-    followUp = q[strongest] ?? q.default ?? "What force is acting at that moment?";
-  } else if (strongest) {
-    coachReply = `${REPLIES[strongest]} That's one of the most common physics intuitions — worth testing.`;
-    followUp = q[strongest] ?? q.default ?? "What force is acting at that moment?";
+  } else if (soundReasoning) {
+    coachReply = "That explanation fits what happened, even though your prediction didn't. That's the update that counts.";
+    followUp = q.ok ?? "Where else would the same idea apply?";
+  } else if (heard ?? behindChoice) {
+    const code = (heard ?? behindChoice)!;
+    coachReply = `${REPLIES[code]} That's one of the most common physics intuitions — worth testing.`;
+    followUp = q[code] ?? q.default ?? "What force is acting at that moment?";
   } else {
     coachReply = "Thanks — let's dig into the difference between your prediction and what happened.";
     followUp = q.default ?? "What force, if any, acts on the object after it starts moving?";

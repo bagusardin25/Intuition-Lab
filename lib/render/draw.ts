@@ -871,7 +871,7 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
         ctx.font = `700 11px ${FONT_SANS}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(op.id, ex, ey + 0.5);
+        ctx.fillText(op.letter ?? op.id, ex, ey + 0.5);
       }
     }
   } else if (showGhost && selected && selected.id !== realOpt.id) {

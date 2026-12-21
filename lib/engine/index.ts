@@ -81,7 +81,19 @@ export function likelihood(
 ): number {
   const lam = params.lambda[confidence];
   const k = item.options.length;
-  return lam * modelDriven(item, held, params)[optionId] + (1 - lam) / k;
+  return lam * modelDrivenCached(item, held, params)[optionId] + (1 - lam) / k;
+}
+
+// The same few (item, held set, slip) combinations are asked for thousands of times while choosing the next item.
+const modelCache = new WeakMap<Item, Map<string, Record<string, number>>>();
+
+function modelDrivenCached(item: Item, held: Set<Code>, params: EngineParams): Record<string, number> {
+  let byKey = modelCache.get(item);
+  if (!byKey) modelCache.set(item, (byKey = new Map()));
+  const key = `${params.slip}|${[...held].join()}`;
+  let value = byKey.get(key);
+  if (!value) byKey.set(key, (value = modelDriven(item, held, params)));
+  return value;
 }
 
 function marginalise(joint: Joint, codes: Code[], base: Marginals): Marginals {
@@ -117,10 +129,13 @@ export function updateWithPrediction(
 }
 
 /**
- * Soft evidence from the explanation tagger. A tag with probability p multiplies the odds of
- * that misconception by (1 + 2p) (max ×3). A correct prediction whose reasoning was judged
- * correct multiplies the odds of the item's misconceptions by 0.8.
+ * Evidence from the explanation tagger. A tag with probability p multiplies the odds of that misconception by
+ * (1 + 9p), at most ×10, enough for a clearly stated wrong reason to outweigh one right prediction. The cap is
+ * far below what evidence/tagger-eval.md would allow, because those sentences were constructed by us.
+ * A correct prediction whose reasoning was judged correct multiplies the odds of the item's misconceptions by 0.8.
  */
+const TAG_WEIGHT = 9;
+
 export function updateWithExplanation(
   m: Marginals,
   item: Item,
@@ -133,7 +148,7 @@ export function updateWithExplanation(
   const prob = (o: number) => o / (1 + o);
   for (const t of tags) {
     if (t.p < 0.5) continue;
-    const lr = 1 + 2 * Math.min(1, t.p);
+    const lr = 1 + TAG_WEIGHT * Math.min(1, t.p);
     out[t.code] = clamp(prob(odds(out[t.code]) * lr));
   }
   if (predictionCorrect && reasoningCorrect === true) {

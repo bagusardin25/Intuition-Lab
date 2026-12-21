@@ -9,9 +9,13 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "eval": "tsx scripts/eval.ts",
+    "eval:tagger": "tsx scripts/tagger-eval.ts",
     "verify": "tsc --noEmit && eslint && vitest run && next build"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.127",
+    "ai": "^7.1.17",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",
     "react": "19.3.1",

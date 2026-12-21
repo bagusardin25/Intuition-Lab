@@ -91,7 +91,10 @@ export interface OptionMotion {
 }
 
 export interface ItemOption {
-  id: string; // "A" | "B" | ...
+  /** Stable id used by the engine, the graphs and stored sessions. Never shown: in the item bank the correct one is always "A". */
+  id: string;
+  /** The letter the student sees, set by presentItem() after shuffling. */
+  letter?: string;
   label: string;
   signature: Code[];
   motion: OptionMotion;
@@ -209,7 +212,6 @@ export interface ExplainResult {
   coachReply: string;
   followUp: string;
   source: "llm" | "fallback" | "mock";
-  provider?: "openrouter" | "openai" | "deepseek";
   model?: string;
 }
 

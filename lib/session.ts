@@ -10,9 +10,17 @@ import type { Confidence, ExplainResult, Session } from "@/lib/types";
 
 const KEY = "il:session:v1";
 
+const makeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+
+// Id reserved for the session that starts with the student's first prediction, so the order of the options
+// they are looking at does not change when that session is created.
+let reservedId: string | null = null;
+
 function newSession(): Session {
+  const id = reservedId ?? makeId();
+  reservedId = null;
   return {
-    id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()),
+    id,
     startedAt: Date.now(),
     responses: [],
     profile: { marginals: priorMarginals(), history: [] },
@@ -61,6 +69,13 @@ function subscribe(l: () => void) {
 
 export function useStoredSession(): Session | null {
   return useSyncExternalStore(subscribe, read, () => null);
+}
+
+const readOrderSeed = () => read()?.id ?? (reservedId ??= makeId());
+
+/** Seed for the order of the options: fixed within a session, new after "Start over". */
+export function useOrderSeed(): string {
+  return useSyncExternalStore(subscribe, readOrderSeed, () => "server");
 }
 
 const noopSubscribe = () => () => {};
@@ -121,6 +136,12 @@ export function useLabSession() {
     const item = getItem(itemId);
     const resp = s.responses.find((r) => r.itemId === itemId);
     if (!resp) return null;
+    const responses = s.responses.map((r) => (r.itemId === itemId ? { ...r, explanation, explain: result } : r));
+    // Only the AI coach's reading counts as evidence. The offline rules misread too many sentences for that.
+    if (result.source !== "llm") {
+      write({ ...s, responses });
+      return null;
+    }
     const before = s.profile.marginals;
     const after = updateWithExplanation(
       before,
@@ -131,7 +152,7 @@ export function useLabSession() {
     );
     write({
       ...s,
-      responses: s.responses.map((r) => (r.itemId === itemId ? { ...r, explanation, explain: result } : r)),
+      responses,
       profile: {
         marginals: after,
         history: [...s.profile.history, { itemId, source: "explanation", before, after }],
