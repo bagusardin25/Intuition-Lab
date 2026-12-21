@@ -7,9 +7,9 @@
 [![Try the live lab](https://img.shields.io/badge/Try_the_live_lab-FFB020?style=for-the-badge)](https://intuition-lab-sigma.vercel.app)
 [![See the evaluation](https://img.shields.io/badge/See_the_evaluation-121110?style=for-the-badge)](https://intuition-lab-sigma.vercel.app/method#evaluation)
 
-<img src="docs/screenshots/predict-vs-real.gif" width="720" alt="A ball on a string moves in a circle. The string snaps. The amber path shows a student's prediction that the ball keeps curving; the white path shows what happens: it flies off in a straight line.">
+<img src="docs/screenshots/predict-vs-real.gif" width="720" alt="A ball swings on a string. The string is cut at the top of the swing. The amber path shows a prediction that the ball flies on the way it was swinging; the white path shows what happens: it drops straight down.">
 
-<sub>Amber is the student's prediction. White is what really happens.</sub>
+<sub>Amber is a prediction. White is what really happens. This one is only a demo: it is not in the lab.</sub>
 
 </div>
 
@@ -28,23 +28,23 @@ Both reward the right answer. Neither tells a student which idea to fix.
 |:---:|---|---|
 | **1** | **Predict** | The simulation pauses at the decisive moment. Pick what happens next and how sure you are. |
 | **2** | **Watch** | The real physics runs over your prediction. |
-| **3** | **Explain** | Say why in one sentence. The AI coach replies with a question, never the answer. |
+| **3** | **Explain** | Say why in one sentence, in any language. The AI coach asks a question back. The lab shows its explanation only after that. |
 | **4** | **See your profile** | After up to eight predictions, see which of eight common intuitions you may still hold. |
 
 No sign-up and no grades.
 
 ### It catches the right answer with the wrong reason
 
-This student predicted correctly, so "Pushed outward" first dropped to 11%. Then the reason gave the idea away, and it rose to 51%.
+This student predicted correctly, so "Pushed outward" first dropped to 11%. Then the reason gave the idea away, and it rose to 88%: a right answer does not hide a wrong reason.
 
 <div align="center">
-<img src="docs/screenshots/coach.png" width="760" alt="The student wrote: the centrifugal force and the speed balance out so it ends up going straight. The AI coach asks what is still acting on the ball once the string is gone, and the profile moves Pushed outward from 11% to 51%.">
+<img src="docs/screenshots/coach.png" width="760" alt="The student wrote: the centrifugal force and the speed balance out so it ends up going straight. The AI coach asks what is still pushing or pulling the ball sideways once the string is gone, and the profile moves Pushed outward from 11% to 88%.">
 </div>
 
 ### It ends with ideas to work on, not a score
 
 <div align="center">
-<img src="docs/screenshots/profile.png" width="600" alt="An intuition profile after eight predictions. Pushed outward is at 87%, Motion runs out at 79%, Last push wins at 73%, each with its pieces of evidence.">
+<img src="docs/screenshots/profile.png" width="600" alt="An intuition profile after eight predictions. Pushed outward is at 95% after two pieces of evidence and named as worth upgrading. Motion runs out is at 78% after one, Bigger pushes harder at 55% after two.">
 </div>
 
 ## Does it work?
@@ -52,16 +52,17 @@ This student predicted correctly, so "Pushed outward" first dropped to 11%. Then
 > [!IMPORTANT]
 > These results come from simulated learners and from sentences we wrote ourselves. No real student has been measured yet.
 
-We gave 4,000 simulated learners a known set of intuitions. **After eight predictions, the profile judged 82% of them correctly**, up from 59% before the first one.
+We gave 4,000 simulated learners a known set of intuitions. **After eight predictions, the profile judged 81% of them correctly**, up from 59% before the first one.
 
 <div align="center">
-<img src="docs/screenshots/evaluation.png" width="640" alt="Line chart: the share of intuitions judged correctly rises from 59% with no predictions to 82% after eight. The adaptive order is slightly above the fixed and random orders.">
+<img src="docs/screenshots/evaluation.png" width="640" alt="Line chart: the share of intuitions judged correctly rises from 59% with no predictions to 81% after eight. The adaptive order is slightly above the fixed and random orders.">
 </div>
 
 | Question | Result |
 |---|---|
-| Does it hold up when learners break the model's assumptions? | 73-82% in five stress tests |
-| Does choosing the next scenario help? | A little: +1.5 points over a fixed order. With wrong starting averages it is worse after five predictions |
+| Does it hold up when learners break the model's assumptions? | 73-81% in five stress tests |
+| Does choosing the next scenario help? | A little: +0.9 points over a fixed order. With wrong starting averages it is 0.8 points worse |
+| When the profile calls an idea "likely", is it there? | 91% of the time. Testing each likely idea twice raised that from 89% and cost 0.9 points of overall accuracy |
 | Are the AI coach's tags right? | 93% are, and it finds 84% of the intuitions |
 | Does it accuse students who showed no wrong idea? | 0 times in 16 sentences |
 | Is the physics right? | Automated tests compare the runs with [textbook formulas](lib/physics/models.test.ts) |
@@ -70,7 +71,7 @@ Raw results: [profile](evidence/eval-report.json) · [coach](evidence/tagger-eva
 
 ## How it works
 
-Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. The profile then picks the scenario that will teach it the most about you.
+Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. The profile then picks the scenario that will teach it the most about you, and tests an idea a second time before calling it likely.
 
 | Part | What it does | Code |
 |---|---|---|
@@ -100,7 +101,7 @@ npm run dev            # http://localhost:3000
 - **The starting averages are assumptions** informed by the literature, not measured rates.
 - **The profile shows probabilities, not labels.** People reason differently in different situations.
 - **Twelve scenarios** cover only a slice of mechanics.
-- **Predictions and the profile stay in your browser.** Your reason, with the scenario and prediction, goes to Anthropic's API for the coach's reply. The app stores no personal data.
+- **Predictions and the profile stay in your browser.** Your reason and your answer to the coach, with the scenario and prediction, go to Anthropic's API for the coach's reply. The app stores no personal data.
 
 <details>
 <summary><b>Sources and credits</b></summary>

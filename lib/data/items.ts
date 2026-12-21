@@ -73,13 +73,15 @@ function predicted(real: () => Built, post: (tau: number, s0: Record<string, Kin
   };
 }
 
-/** Position and finite-difference velocity of one body of an option's motion. */
-function kinOf(o: OptionMotion, id: string, t: number, h = 2e-3) {
+/**
+ * Position of one body of an option's motion, and its velocity over the millisecond before t. Looking back only
+ * keeps the landing and the end of the run out of the difference: reaching past them drew a false jump in the graph.
+ */
+function kinOf(o: OptionMotion, id: string, t: number, h = 1e-3) {
   const at = (tt: number) => o.bodies(tt).find((b) => b.id === id)!;
   const a = at(t - h);
-  const c = at(t + h);
   const m = at(t);
-  return { x: m.x, y: m.y, vx: (c.x - a.x) / (2 * h), vy: (c.y - a.y) / (2 * h) };
+  return { x: m.x, y: m.y, vx: (m.x - a.x) / h, vy: (m.y - a.y) / h };
 }
 
 /** Heading of a velocity in degrees, kept continuous over (−135°, 225°]. */
@@ -92,6 +94,12 @@ function heading(vx: number, vy: number): number {
 const lastFrame = (b: Built) => b.traj.frames[b.traj.frames.length - 1];
 const ev = (b: Built, kind: string, body?: string) => b.traj.events.find((e) => e.kind === kind && (body === undefined || e.body === body));
 const gone = (f: Frame, id: string) => f.b[id].resting;
+
+/** The frame to read numbers from: once a body has landed, the last moment of its flight instead of "0.00 m/s". */
+function inFlight(f: Frame, b: Built, id: string): Frame {
+  if (!gone(f, id)) return f;
+  return b.traj.frames.findLast((x) => !gone(x, id)) ?? f;
+}
 
 function withReal(base: Omit<Item, "real" | "duration">, real: () => Built): Item {
   return Object.defineProperties(base as Item, {
@@ -137,10 +145,6 @@ function circleItem(cfg: {
       unit: "°",
       series: [{ label: "heading", get: (f) => heading(f.b.ball.vx, f.b.ball.vy) }],
       predicted: (oid, t) => {
-        if (oid === "A") {
-          const k = sampleAt(real().traj, t).b.ball;
-          return [heading(k.vx, k.vy)];
-        }
         const o = options.find((x) => x.id === oid)!;
         const k = kinOf(o.motion, "ball", t);
         return [heading(k.vx, k.vy)];
@@ -200,7 +204,7 @@ function circleItem(cfg: {
           "Seen from above: weight points into the screen and the table holds it up, so neither shows in this view.",
           isString ? "No friction with the table; the string is massless and snaps instantly." : "No friction in the tube or on the table.",
         ],
-        read: `White exposures show the ${isString ? "ball" : "marble"} every ${isString ? "0.07" : "0.08"} s — equal spacing means constant speed. White arrow: velocity. Blue arrow: the ${isString ? "string's pull (tension)" : "wall's push"} toward the centre.`,
+        read: `White marks show the ${isString ? "ball" : "marble"} every ${isString ? "0.07" : "0.08"} s — equal spacing means constant speed. White arrow: velocity. Blue arrow: the ${isString ? "string's pull (tension)" : "wall's push"} toward the centre.`,
       },
       sim,
       view: "top",
@@ -233,7 +237,7 @@ const brokenString = () =>
     prompt: "Seen from above: a ball on a 1 m string slides in a flat circle on a smooth table, counter-clockwise at 3 m/s. The string snaps when the ball reaches the right-hand side.",
     question: "Which path does the ball take after the snap?",
     outcome:
-      "Once the string stops pulling it toward the centre, nothing changes its velocity — it goes straight along the direction it had at the snap (the tangent).",
+      "Once the string stops pulling it toward the centre, nothing changes its velocity: it goes straight on, in the direction it had at the snap.",
     options: [
       { id: "A", label: "Straight line, in the direction it was moving", signature: [] },
       { id: "B", label: "Keeps curving, slowly widening", signature: ["I5"], path: keepCurving },
@@ -289,12 +293,13 @@ function tableEdge(): Item {
       },
     },
     readouts: (f, b) => {
-      const k = f.b.ball;
+      const k = inFlight(f, b, "ball").b.ball;
+      const at = gone(f, "ball") ? " at landing" : "";
       return [
         { label: "x from edge", value: fmt(k.x), unit: "m" },
         { label: "height", value: fmt(k.y - r), unit: "m" },
-        { label: "forward vₓ", value: fmt(k.vx), unit: "m/s" },
-        { label: "vertical v_y", value: fmt(k.vy), unit: "m/s" },
+        { label: `forward vₓ${at}`, value: fmt(k.vx), unit: "m/s" },
+        { label: `vertical v_y${at}`, value: fmt(k.vy), unit: "m/s" },
         { label: "net force", value: fmt(Math.hypot(k.ax, k.ay) * b.traj.masses.ball), unit: "N", tone: "force" },
       ];
     },
@@ -349,7 +354,7 @@ function tableEdge(): Item {
           { label: "gravity g", value: "9.81 m/s²" },
         ],
         assumptions: ["No air resistance.", "The ball is treated as a point: its spin is ignored.", "We stop following it when it reaches the floor."],
-        read: "Exposures every 0.06 s. Horizontal gaps that stay equal mean constant forward speed; vertical gaps that grow mean the fall is speeding up.",
+        read: "White marks every 0.06 s. Horizontal gaps that stay equal mean constant forward speed; vertical gaps that grow mean the fall is speeding up.",
       },
       sim,
       view: "side",
@@ -392,14 +397,16 @@ function planeDrop(): Item {
         return [pk.x - pl.x];
       },
     },
-    readouts: (f) => {
+    readouts: (now, b) => {
+      const f = inFlight(now, b, "pkg");
       const k = f.b.pkg;
+      const at = gone(now, "pkg") ? " at landing" : "";
       return [
         { label: "height", value: fmt(k.y - 0.4, 1), unit: "m" },
-        { label: "forward vₓ", value: fmt(k.vx), unit: "m/s" },
-        { label: "falling v_y", value: fmt(k.vy), unit: "m/s" },
-        { label: "gap to plane", value: fmt(k.x - f.b.plane.x), unit: "m" },
-        { label: "drag force", value: fmt(forceOn(f, "pkg", "drag"), 1), unit: "N", tone: "force" },
+        { label: `forward vₓ${at}`, value: fmt(k.vx), unit: "m/s" },
+        { label: `falling v_y${at}`, value: fmt(k.vy), unit: "m/s" },
+        { label: at ? "gap to plane at landing" : "gap to plane", value: fmt(k.x - f.b.plane.x), unit: "m" },
+        { label: `drag force${at}`, value: fmt(forceOn(f, "pkg", "drag"), 1), unit: "N", tone: "force" },
       ];
     },
     law: (b, p) => {
@@ -455,7 +462,7 @@ function planeDrop(): Item {
           { label: "gravity g", value: "9.81 m/s²" },
         ],
         assumptions: ["No air resistance on the package (switch it on in Explore after the reveal).", "The plane keeps a constant velocity."],
-        read: "Exposures every 0.25 s. Watch the horizontal gap between the package and the plane — the graph plots it.",
+        read: "White marks every 0.25 s. Watch the horizontal gap between the package and the plane — the graph plots it.",
       },
       sim,
       view: "side",
@@ -504,7 +511,11 @@ function dropRace(): Item {
         { label: `${mH} kg height`, value: fmt(f.b.heavy.y - 0.3), unit: "m" },
         { label: "1 kg weight", value: fmt(G, 1), unit: "N", tone: "force" },
         { label: `${mH} kg weight`, value: fmt(mH * G, 1), unit: "N", tone: "force" },
-        { label: "accel. of each", value: `${fmt(-f.b.light.ay, 2)} · ${fmt(-f.b.heavy.ay, 2)}`, unit: "m/s²" },
+        {
+          label: gone(f, "light") && gone(f, "heavy") ? "accel. of each at landing" : "accel. of each",
+          value: `${fmt(-inFlight(f, b, "light").b.light.ay, 2)} · ${fmt(-inFlight(f, b, "heavy").b.heavy.ay, 2)}`,
+          unit: "m/s²",
+        },
       ];
     },
     law: (b, p) => {
@@ -554,7 +565,7 @@ function dropRace(): Item {
           { label: "gravity g", value: "9.81 m/s²" },
         ],
         assumptions: ["No air resistance (switch it on in Explore after the reveal).", "Both are let go at exactly the same instant."],
-        read: "Exposures every 0.1 s. Compare the two columns: matching gaps at every flash mean matching velocity at every instant. Blue arrows are the weights.",
+        read: "White marks every 0.1 s. Compare the two columns: matching gaps mean matching speed at every instant. Blue arrows are the weights.",
       },
       sim,
       view: "side",
@@ -649,7 +660,7 @@ function rollRace(): Item {
           { label: "gravity g", value: "9.81 m/s²" },
         ],
         assumptions: ["No air resistance.", "Balls are treated as points; spin is ignored.", "We stop following each ball when it lands."],
-        read: "Exposures every 0.06 s. Compare the two arcs: the same shape means the same fall and the same forward speed.",
+        read: "White marks every 0.06 s. Compare the two arcs: the same shape means the same fall and the same forward speed.",
       },
       sim,
       view: "side",
@@ -741,17 +752,17 @@ function icePuck(): Item {
       id: "icePuck",
       scenario: "icePuck",
       title: "Puck on ice",
-      prompt: "Seen from above: a 0.17 kg puck resting on perfectly frictionless ice is hit once by a stick. The hit lasts 0.05 s and leaves it moving at 2 m/s.",
+      prompt: "Seen from above: a 0.17 kg puck rests on ice with no friction at all. A stick hits it once. The hit lasts 0.05 s and leaves it moving at 2 m/s.",
       question: "What happens to its motion after the hit?",
       brief: {
         givens: [
           { label: "puck mass", value: "0.17 kg" },
           { label: "hit", value: "6.8 N for 0.05 s" },
           { label: "speed after the hit", value: "2.0 m/s" },
-          { label: "ice friction μ", value: "0 (frictionless)" },
+          { label: "ice friction μ", value: "0 (none)" },
         ],
-        assumptions: ["Perfectly frictionless ice and no air resistance (add friction in Explore after the reveal).", "The stick touches the puck only during the hit."],
-        read: "Exposures every 0.25 s. Equal spacing = constant speed; shrinking spacing would mean it is slowing. Blue arrows show any force on the puck.",
+        assumptions: ["No friction and no air resistance (add friction in Explore after the reveal).", "The stick touches the puck only during the hit."],
+        read: "White marks every 0.25 s. Equal spacing = constant speed; shrinking spacing would mean it is slowing. Blue arrows show any force on the puck.",
       },
       sim,
       view: "top",
@@ -763,7 +774,7 @@ function icePuck(): Item {
       correctOptionId: "A",
       relevant: relevantOf(options),
       outcome:
-        "Evenly spaced exposures: constant speed. With no friction nothing slows it down — the hit gave it a velocity, not a supply of force that runs out.",
+        "The marks are evenly spaced, so its speed is constant. With no friction nothing slows it down — the hit gave it a velocity, not a supply of force that runs out.",
     },
     real,
   );
@@ -783,15 +794,14 @@ function puckForces(): Item {
       // what the speed would do if the claimed horizontal force really acted (v = v₀ + ∫F/m dt)
       predicted: (oid, t) => {
         if (oid === "B") return [2 + (claim / m) * (t - (t * t) / 6)];
-        if (oid === "C") return [2 + (claim / m) * t];
-        return [2];
+        return [2 + (claim / m) * t];
       },
       predictedNote: "Amber: the speed your force would produce if it really acted (0.1 N on 0.17 kg).",
     },
     readouts: (f) => [
       { label: "speed", value: fmt(speed(f.b.puck)), unit: "m/s" },
-      { label: "horizontal ΣF", value: fmt(forceOn(f, "puck"), 3), unit: "N", tone: "force" },
-      { label: "acceleration", value: fmt(Math.hypot(f.b.puck.ax, f.b.puck.ay), 3), unit: "m/s²" },
+      { label: "horizontal ΣF", value: fmt(forceOn(f, "puck"), 3), unit: "N", tone: "force", secret: true },
+      { label: "acceleration", value: fmt(Math.hypot(f.b.puck.ax, f.b.puck.ay), 3), unit: "m/s²", secret: true },
     ],
     law: (b, p) => {
       const mu = num(p, "mu");
@@ -828,16 +838,16 @@ function puckForces(): Item {
       id: "puckForces",
       scenario: "puckForces",
       title: "Forces on the glide",
-      prompt: "The same 0.17 kg puck is now gliding at a steady 2 m/s on frictionless ice, long after the hit.",
+      prompt: "Seen from above: a stick hit a 0.17 kg puck a while ago. The puck now glides at a steady 2 m/s on ice with no friction at all.",
       question: "Which horizontal forces act on it while it glides?",
       brief: {
         givens: [
           { label: "puck mass", value: "0.17 kg" },
           { label: "speed", value: "2.0 m/s, steady" },
-          { label: "ice friction μ", value: "0 (frictionless)" },
+          { label: "ice friction μ", value: "0 (none)" },
         ],
         assumptions: ["Seen from above: weight and the ice's support act vertically and cancel.", "No friction and no air resistance."],
-        read: "Exposures every 0.25 s; equal spacing means constant velocity. The graph shows speed — a horizontal force would make it rise or fall.",
+        read: "White marks every 0.25 s; equal spacing means constant velocity. The graph shows speed — a horizontal force would make it rise or fall.",
       },
       sim,
       view: "top",
@@ -947,8 +957,8 @@ function probeItem(cfg: {
         ],
         assumptions: ["Far from any planet: no gravity, no air.", "The thrust always points 'up' the screen.", "Fuel used is negligible, so the mass stays 500 kg."],
         read: steady
-          ? "Exposures every 0.3 s. Forward spacing stays equal; sideways spacing keeps growing while the engine fires."
-          : "Exposures every 0.3 s. During the burn the sideways spacing grows; after it, spacing is equal again — a straight line.",
+          ? "White marks every 0.3 s. Forward spacing stays equal; sideways spacing keeps growing while the engine fires."
+          : "White marks every 0.3 s. During the burn the sideways spacing grows; after it, spacing is equal again — a straight line.",
       },
       sim,
       view: "top",
@@ -973,7 +983,7 @@ const spaceProbe = () =>
     tOn: 1,
     world: { xMin: -4.6, xMax: 5.6, yMin: -2.2, yMax: 4.9 },
     title: "Sideways burn",
-    prompt: "Seen from above, far from any planet: a 500 kg probe drifts right at 2 m/s. Its side thruster pushes it 'up' the screen with 600 N for 1.2 s, then switches off.",
+    prompt: "Seen from above, far from any planet: a 500 kg probe drifts right at 2 m/s. A small engine on its side pushes it 'up' the screen with 600 N for 1.2 s, then switches off.",
     question: "What path does the probe follow?",
     labelA: "Curves during the burn, then goes straight in the new direction",
     outcome:
@@ -1008,8 +1018,8 @@ const probeBurn = () =>
     tOn: 0.8,
     world: { xMin: -4.6, xMax: 5.6, yMin: -2.2, yMax: 4.175 },
     title: "Steady thrust",
-    prompt: "Seen from above, far from any planet: the 500 kg probe drifts right at 2 m/s, then its side thruster turns on with 500 N and stays on, pushing it 'up' the screen.",
-    question: "What path does it follow while the thruster keeps firing?",
+    prompt: "Seen from above, far from any planet: the 500 kg probe drifts right at 2 m/s, then a small engine on its side turns on with 500 N and stays on, pushing it 'up' the screen.",
+    question: "What path does it follow while the engine keeps firing?",
     labelA: "Bends into a curve that keeps getting steeper",
     outcome:
       "A parabola. Its sideways speed keeps growing while its forward speed stays 2 m/s — so the curve gets steeper but never becomes a sharp turn.",
@@ -1174,7 +1184,7 @@ function truckItem(cfg: {
           ? [
               { label: "truck", value: "2000 kg at 3.0 m/s" },
               { label: "car", value: "1000 kg, parked" },
-              { label: "bumpers", value: "300 kN/m spring, restitution 0.5" },
+              { label: "bumpers", value: "300 kN/m spring, restitution ≈ 0.5" },
             ]
           : [
               { label: "truck", value: "2000 kg" },
@@ -1213,6 +1223,62 @@ const cartCrash = () => truckItem({ id: "cartCrash", kind: "crash" });
 const cartPush = () => truckItem({ id: "cartPush", kind: "push" });
 
 // ---------------------------------------------------------------------------------------------------
+
+/**
+ * The looping demo on the landing page. It is deliberately not one of the lab's scenarios: a demo of a lab scenario
+ * shows its answer to every student before they predict.
+ */
+function pendulumCut(): Item {
+  const { L, m, r, y: top } = M.PENDULUM;
+  const sim: ItemSim = {
+    params: {},
+    controls: [],
+    build: () => M.pendulumCut(),
+    plot: { title: "Height", unit: "m", series: [{ label: "ball", get: (f) => f.b.ball.y - r }] },
+    readouts: (f) => [{ label: "speed", value: fmt(speed(f.b.ball)), unit: "m/s" }],
+    law: () => ({
+      name: "Speed zero at the top of the swing",
+      equation: "v = 0, then only gravity acts",
+      numbers: ["At the top of the swing the ball stands still for an instant. Cut there, it falls straight down."],
+    }),
+    velocity: ["ball"],
+  };
+  const real = lazy(sim);
+  const links = { links: (t: number) => (t < real().tDecision ? [{ ...linkTo(real(), t), y1: top }] : []) };
+  const options = [
+    opt("A", "Drops straight down", [], realMotion(real, links)),
+    opt("B", "Flies on the way it was swinging", [], predicted(real, (tau, s0) => {
+      const v = 2.4;
+      const vy = v * Math.sin(M.PENDULUM.swing);
+      const tLand = (vy + Math.sqrt(vy * vy + 2 * G * (s0.ball.y - r))) / G;
+      const tt = Math.min(tau, tLand);
+      return { ball: { x: s0.ball.x + v * Math.cos(M.PENDULUM.swing) * tt, y: s0.ball.y + vy * tt - 0.5 * G * tt * tt } };
+    }, links)),
+  ];
+  return withReal(
+    {
+      id: "pendulumCut",
+      scenario: "pendulumCut",
+      title: "Cut at the top",
+      prompt: `A ${m} kg ball swings on a ${L} m string. The string is cut when the ball reaches the top of its swing.`,
+      question: "Where does the ball go?",
+      brief: { givens: [], assumptions: [], read: "" },
+      sim,
+      view: "side",
+      world: { xMin: -1.45, xMax: 2.95, yMin: -0.25, yMax: 2.5 },
+      timeScale: 0.6,
+      strobe: 0.07,
+      traced: ["ball"],
+      options,
+      correctOptionId: "A",
+      relevant: [],
+      outcome: "It drops straight down: at the top of the swing it stands still for an instant, so there is no motion to carry on.",
+    },
+    real,
+  );
+}
+
+export const DEMO_ITEM: Item = pendulumCut();
 
 export const ITEMS: Item[] = [
   brokenString(),

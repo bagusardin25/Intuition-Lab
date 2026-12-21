@@ -330,6 +330,25 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.fill();
       break;
     }
+    case "pendulum": {
+      groundLine(ctx, tx, W);
+      ctx.strokeStyle = P.line2;
+      ctx.setLineDash([2, 5]);
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(tx.sx(0), tx.sy(sc.y), tx.s * sc.L, Math.PI / 2 - sc.swing, Math.PI / 2 + sc.swing);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(tx.sx(-0.35), tx.sy(sc.y));
+      ctx.lineTo(tx.sx(0.35), tx.sy(sc.y));
+      ctx.stroke();
+      ctx.fillStyle = P.text2;
+      ctx.beginPath();
+      ctx.arc(tx.sx(0), tx.sy(sc.y), compact ? 2 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
     case "tube": {
       ctx.fillStyle = P.stage2;
       ctx.strokeStyle = P.line2;
@@ -790,7 +809,7 @@ function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built,
       ctx.stroke();
       ctx.restore();
     }
-    if (compact || !PINNED.has(e.kind)) continue;
+    if (compact || !PINNED.has(e.kind) || !e.label) continue;
     if (e.body && item.traced.length && !item.traced.includes(e.body) && e.kind !== "contactStart") continue;
     const key = `${e.kind}:${e.body}`;
     if (seen.has(key)) continue;
@@ -805,7 +824,9 @@ function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built,
   }
   for (const l of labelled) {
     const s = l.both ? `both ${l.kind === "land" ? "land" : l.label} together` : l.label;
-    label(ctx, `${s} · ${l.t.toFixed(2)} s`, l.x + 8, l.y + 12, P.text, 9.5);
+    // a landing is labelled with the fall time, the number the explanation uses (the clock also counts the run-up)
+    const when = l.kind === "land" ? `fell for ${(l.t - b.tDecision).toFixed(2)} s` : `${l.t.toFixed(2)} s`;
+    label(ctx, `${s} · ${when}`, l.x + 8, l.y + 12, P.text, 9.5);
   }
 }
 
@@ -874,7 +895,9 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
         ctx.fillText(op.letter ?? op.id, ex, ey + 0.5);
       }
     }
-  } else if (showGhost && selected && selected.id !== realOpt.id) {
+  } else if (showGhost && selected && (compact || selected.id !== realOpt.id)) {
+    // On the stage the white trail already covers a right prediction. A thumbnail has no white trail, so every option
+    // must draw its path: leaving out the right one would give the answer away (see draw.test.ts).
     for (const id of traced) {
       ctx.setLineDash([7, 5]);
       ctx.lineWidth = 1.75;
@@ -990,7 +1013,8 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
 
   // ---- HUD (drawn after the vignette so it stays crisp)
   const view = item.view === "top" ? "TOP VIEW" : "SIDE VIEW";
-  text(ctx, o.rateLabel ? `${view} · ${o.rateLabel}` : view, 16, 18, o.rateLabel ? P.text2 : P.text, 10, "left", 600);
+  const rate = W >= 520 ? o.rateLabel : null; // no room for it on a phone
+  text(ctx, rate ? `${view} · ${rate}` : view, 16, 18, rate ? P.text2 : P.text, 10, "left", 600);
   text(ctx, `t = ${t.toFixed(2)} s`, W - 16, 18, P.text2, 11, "right", 600);
   if (exploring) text(ctx, "EXPLORE · real physics, your settings", 16, 34, P.text, 9.5);
 }
@@ -1013,7 +1037,7 @@ function tag(ctx: CanvasRenderingContext2D, x: number, y: number, s: string, col
   const w = ctx.measureText(s).width + 14;
   let lx = x + 14;
   if (lx + w > W - 8) lx = x - 14 - w;
-  const ly = y - 18 + (nudge ? 24 : 0);
+  const ly = Math.max(40, y - 18 + (nudge ? 24 : 0)); // below the line with the view and the clock
   ctx.fillStyle = "rgba(15, 14, 12, 0.88)";
   roundRect(ctx, lx, ly - 10, w, 20, 3);
   ctx.fill();

@@ -8,7 +8,7 @@
 import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
 import { priorMarginals } from "@/lib/data/misconceptions";
 import { seededRandom } from "@/lib/data/present";
-import { DEFAULT_PARAMS, DEFAULT_STOP, family, isConfident, likelihood, selectNext, updateWithPrediction, type SelectionPolicy } from "@/lib/engine";
+import { DEFAULT_PARAMS, DEFAULT_STOP, family, likelihood, selectNext, shouldStop, updateWithPrediction, type SelectionPolicy } from "@/lib/engine";
 import { CODES, type Code, type Confidence, type Item, type Marginals } from "@/lib/types";
 
 export const POLICIES: SelectionPolicy[] = ["adaptive", "fixed", "random"];
@@ -92,28 +92,34 @@ function grade(m: Marginals, held: Set<Code>) {
   return { accuracy: right / CODES.length, brier: brier / CODES.length };
 }
 
-/** The app's own loop: grades after 0, 1, 2 … 12 predictions, plus where the stopping rule would end the lab. */
-function runLearner(policy: SelectionPolicy, learner: Learner) {
+/**
+ * The app's own loop: grades after 0, 1, 2 … 12 predictions, plus where the stopping rule would end the lab and the
+ * intuitions called likely (≥ 80 %) at the full budget. `secondLook: false` leaves out the retest of an intuition
+ * that looks likely after one scenario.
+ */
+function runLearner(policy: SelectionPolicy, learner: Learner, secondLook = true) {
   let m = priorMarginals();
   const answered = new Set<string>();
   const grades = [grade(m, learner.held)];
   let stopAt: number | null = null;
   let last: string | undefined;
+  let likely: Code[] = [];
   for (let n = 1; n <= ITEMS.length; n++) {
     const item =
       policy === "random"
         ? learner.order[n - 1]
         : n === 1
           ? getItem(FIRST_ITEM_ID)
-          : selectNext(m, ITEMS, answered, { policy, lastFamily: last })!;
+          : selectNext(m, ITEMS, answered, { policy, lastFamily: last, secondLook })!;
     const a = learner.answers.get(item.id)!;
     m = updateWithPrediction(m, item, a.optionId, a.confidence);
     answered.add(item.id);
     last = family(item);
     grades.push(grade(m, learner.held));
-    if (stopAt === null && n >= DEFAULT_STOP.minItems && (isConfident(m) || n >= DEFAULT_STOP.maxItems)) stopAt = n;
+    if (n === DEFAULT_STOP.maxItems) likely = CODES.filter((c) => m[c] >= DEFAULT_STOP.hi);
+    if (stopAt === null && shouldStop(m, ITEMS, answered)) stopAt = n;
   }
-  return { grades, stopAt: stopAt! };
+  return { grades, stopAt: stopAt!, likely };
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -138,6 +144,11 @@ export interface ConditionReport {
   adaptiveVs: { policy: SelectionPolicy; after: number; diff: number; low: number; high: number }[];
   /** predictions each order needs to reach what adaptive reaches after 5 */
   neededToMatchAdaptive5: Record<SelectionPolicy, number | null>;
+  /**
+   * Of the intuitions called likely after the full budget (adaptive order), the share the learner really held, and the
+   * profile's accuracy at that point: as the app does it, and without the second look.
+   */
+  secondLook: Record<"with" | "without", { likelyRight: number; accuracy: number }>;
   /** the app's stopping rule, adaptive order */
   stopping: { meanPredictions: number; stoppedBeforeMax: number };
 }
@@ -148,6 +159,11 @@ export function runCondition(c: Condition, learners: number, seed: number): Cond
   const runs = Object.fromEntries(POLICIES.map((p) => [p, people.map((l) => runLearner(p, l))])) as Record<SelectionPolicy, ReturnType<typeof runLearner>[]>;
   const curve = (p: SelectionPolicy, key: "accuracy" | "brier") => Array.from({ length: ITEMS.length + 1 }, (_, n) => mean(runs[p].map((r) => r.grades[n][key])));
   const each = <T,>(f: (p: SelectionPolicy) => T) => Object.fromEntries(POLICIES.map((p) => [p, f(p)])) as Record<SelectionPolicy, T>;
+
+  const claims = (rs: ReturnType<typeof runLearner>[]) => {
+    const right = rs.reduce((a, r, i) => a + r.likely.filter((c) => people[i].held.has(c)).length, 0);
+    return { likelyRight: right / rs.reduce((a, r) => a + r.likely.length, 0), accuracy: mean(rs.map((r) => r.grades[DEFAULT_STOP.maxItems].accuracy)) };
+  };
 
   const accuracy = each((p) => curve(p, "accuracy"));
   const target = accuracy.adaptive[5];
@@ -163,6 +179,7 @@ export function runCondition(c: Condition, learners: number, seed: number): Cond
       const n = accuracy[p].findIndex((x) => x >= target);
       return n === -1 ? null : n;
     }),
+    secondLook: { with: claims(runs.adaptive), without: claims(people.map((l) => runLearner("adaptive", l, false))) },
     stopping: {
       meanPredictions: mean(runs.adaptive.map((r) => r.stopAt)),
       stoppedBeforeMax: mean(runs.adaptive.map((r) => (r.stopAt < DEFAULT_STOP.maxItems ? 1 : 0))),

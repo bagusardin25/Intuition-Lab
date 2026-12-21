@@ -1,6 +1,7 @@
 // Live graph under the stage: the real quantity is drawn progressively as the run plays; the quantity the
 // student's prediction implies is drawn dashed in amber, so the disagreement is visible as two curves.
 
+import { sampleAt } from "@/lib/physics/core";
 import type { Built } from "@/lib/physics/models";
 import type { Item } from "@/lib/types";
 import { P, type DrawMode } from "./draw";
@@ -36,7 +37,12 @@ function realSeries(item: Item, b: Built): Series {
   return s;
 }
 
-function predSeries(item: Item, b: Built, oid: string): Series | null {
+const real = (item: Item, b: Built, t: number) => {
+  const f = sampleAt(b.traj, t);
+  return item.sim.plot.series.map((s) => s.get(f, b));
+};
+
+export function predSeries(item: Item, b: Built, oid: string): Series | null {
   const pred = item.sim.plot.predicted;
   if (!pred) return null;
   let m = predCache.get(b);
@@ -49,7 +55,8 @@ function predSeries(item: Item, b: Built, oid: string): Series | null {
   const t1 = b.traj.T;
   for (let k = 0; k <= n; k++) {
     const t = t0 + ((t1 - t0) * k) / n;
-    const vals = pred(oid, t);
+    // the right option is the real run, so its line is read from the run itself
+    const vals = oid === item.correctOptionId ? real(item, b, t) : pred(oid, t);
     if (!vals) return null;
     s.t.push(t);
     vals.forEach((v, i) => s.v[i].push(v === null ? NaN : v));
@@ -81,7 +88,7 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
   const { item, built: b, width: W, height: H, mode } = o;
   const plot = item.sim.plot;
   const exploring = mode === "explore" || b !== item.real;
-  const real = realSeries(item, b);
+  const run = realSeries(item, b);
   const T = b.traj.T;
   const tD = b.tDecision;
   const t = Math.max(0, Math.min(o.t, T));
@@ -103,7 +110,7 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
         hi = Math.max(hi, v);
       }),
     );
-  scan(real);
+  scan(run);
   if (pred) scan(pred);
   if (hi - lo < 1e-6) {
     hi += 1;
@@ -115,7 +122,16 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
 
   const L = 46;
   const R = 12;
-  const Tp = 30;
+  const legend: { label: string; color: string; dash: number[] }[] = plot.series.map((s, i) => ({ label: s.label, color: REAL[i], dash: [] }));
+  if (pred) legend.push({ label: "your prediction", color: P.you, dash: [5, 3] });
+  const title = `${plot.title.toUpperCase()}  (${plot.unit})`;
+  ctx.font = `600 10px ${FONT_MONO}`;
+  const titleW = ctx.measureText(title).width;
+  ctx.font = `500 9.5px ${FONT_MONO}`;
+  const legendW = legend.reduce((a, g) => a + ctx.measureText(g.label).width + 32, -12);
+  // on a phone the legend gets a row of its own instead of running into the title
+  const stacked = L + titleW + 16 + legendW > W - R;
+  const Tp = stacked ? 45 : 30;
   const B = 22;
   const px = (tt: number) => L + ((tt - win[0]) / (win[1] - win[0])) * (W - L - R);
   const py = (v: number) => Tp + (1 - (v - lo) / (hi - lo)) * (H - Tp - B);
@@ -153,24 +169,23 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
   ctx.textAlign = "left";
   ctx.fillStyle = P.text2;
   ctx.font = `600 10px ${FONT_MONO}`;
-  ctx.fillText(`${plot.title.toUpperCase()}  (${plot.unit})`, L, 13);
-  let lx = W - R;
+  ctx.fillText(title, L, 13);
+  const ly = stacked ? 29 : 13;
+  let lx = stacked ? Math.min(W - R, L + legendW) : W - R;
   ctx.font = `500 9.5px ${FONT_MONO}`;
-  const legend: { label: string; color: string; dash: number[] }[] = plot.series.map((s, i) => ({ label: s.label, color: REAL[i], dash: [] }));
-  if (pred) legend.push({ label: "your prediction", color: P.you, dash: [5, 3] });
   for (let i = legend.length - 1; i >= 0; i--) {
     const g = legend[i];
     const w = ctx.measureText(g.label).width;
     ctx.fillStyle = P.text;
     ctx.textAlign = "right";
-    ctx.fillText(g.label, lx, 13);
+    ctx.fillText(g.label, lx, ly);
     lx -= w + 6;
     ctx.strokeStyle = g.color;
     ctx.lineWidth = 2;
     ctx.setLineDash(g.dash);
     ctx.beginPath();
-    ctx.moveTo(lx - 14, 13);
-    ctx.lineTo(lx, 13);
+    ctx.moveTo(lx - 14, ly);
+    ctx.lineTo(lx, ly);
     ctx.stroke();
     ctx.setLineDash([]);
     lx -= 26;
@@ -204,11 +219,11 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
   }
 
   // reality (progressive). Draw the second series first and wider so identical curves stay visible.
-  for (let i = real.v.length - 1; i >= 0; i--) {
+  for (let i = run.v.length - 1; i >= 0; i--) {
     ctx.strokeStyle = REAL[i];
     ctx.lineWidth = i === 0 ? 2 : 4;
     ctx.globalAlpha = i === 0 ? 1 : 0.85;
-    line(ctx, real.t, real.v[i], px, py, t);
+    line(ctx, run.t, run.v[i], px, py, t);
     ctx.globalAlpha = 1;
   }
 

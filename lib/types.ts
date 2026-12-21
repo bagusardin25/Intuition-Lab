@@ -32,7 +32,9 @@ export type ScenarioType =
   | "spaceProbe"
   | "probeBurn"
   | "cartCrash"
-  | "cartPush";
+  | "cartPush"
+  /** landing page only */
+  | "pendulumCut";
 
 export type Confidence = 1 | 2 | 3;
 
@@ -126,6 +128,8 @@ export interface Readout {
   unit: string;
   /** colour key on the stage */
   tone?: "real" | "force";
+  /** Gives away the answer when the forces are the question: shown as "?" until the run. */
+  secret?: boolean;
 }
 
 export interface LawNote {
@@ -209,6 +213,8 @@ export interface ExplainTag {
 export interface ExplainResult {
   tags: ExplainTag[];
   reasoningCorrect: boolean | null;
+  /** real physics, but it overlooks a condition the scenario states (friction on ice that has none) */
+  overlooked?: boolean;
   coachReply: string;
   followUp: string;
   source: "llm" | "fallback" | "mock";
@@ -224,12 +230,33 @@ export interface ExplainRequest {
   topHypotheses: Code[];
 }
 
+export interface ReplyRequest {
+  itemId: string;
+  optionId: string;
+  explanation: string;
+  /** the coach's question and the student's answer to it */
+  question: string;
+  answer: string;
+}
+
+export interface ReplyResult {
+  reply: string;
+  source: "llm" | "fallback" | "mock";
+}
+
+/** Where the student is after a run: giving a reason, answering the coach's question, or reading the physics. */
+export type Step = "reason" | "coach" | "physics";
+
 export interface Response {
   itemId: string;
   optionId: string;
   confidence: Confidence;
   explanation?: string;
   explain?: ExplainResult;
+  /** the student's answer to the coach's question, and the coach's last word */
+  answer?: string;
+  closing?: string;
+  step?: Step;
   ts: number;
 }
 
@@ -253,4 +280,8 @@ export interface Session {
   responses: Response[];
   profile: Profile;
   done: boolean;
+  /** the scenario still on screen: predicted, but "Next" not pressed yet, so a reload can return to it */
+  open?: string | null;
+  /** the student chose to go on after the lab suggested stopping */
+  extended?: boolean;
 }

@@ -4,7 +4,7 @@
 // (see recordExplanation in lib/session.ts). Measured by `npm run eval:tagger`.
 
 import { getItem } from "@/lib/data/items";
-import type { Code, ExplainRequest, ExplainResult, ExplainTag } from "@/lib/types";
+import type { Code, ExplainRequest, ExplainResult, ExplainTag, ReplyResult } from "@/lib/types";
 
 const PATTERNS: Record<Code, RegExp[]> = {
   I3: [
@@ -221,3 +221,9 @@ export function fallbackExplain(req: ExplainRequest, source: "fallback" | "mock"
 
   return { tags, reasoningCorrect, coachReply, followUp, source };
 }
+
+/** Offline, nobody reads the answer: say so by pointing to the explanation instead of judging it. */
+export const fallbackClosing = (source: "fallback" | "mock" = "fallback"): ReplyResult => ({
+  reply: "Now compare your answer with the physics below.",
+  source,
+});

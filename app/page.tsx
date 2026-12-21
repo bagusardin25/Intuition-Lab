@@ -6,7 +6,7 @@ import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 const STEPS = [
   { n: "01", title: "Predict", body: "The setup plays and freezes at the decision moment. Pick what happens next and how sure you are." },
   { n: "02", title: "Watch", body: "The real physics runs over your prediction, with live forces, speeds and a graph. The gap is the lesson." },
-  { n: "03", title: "Explain", body: "Say why in one sentence. A coach answers your reasoning with a question — never the answer." },
+  { n: "03", title: "Explain", body: "Say why in one sentence. An AI coach answers with a question, and the explanation opens once you have had a go." },
   { n: "04", title: "Upgrade", body: "Your profile shows which intuitions to work on, and the predictions behind each one." },
 ];
 

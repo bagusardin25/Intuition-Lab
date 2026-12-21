@@ -45,6 +45,14 @@ Percentage points of accuracy, adaptive minus the other order, same learners (95
 |---|---|---|---|---|
 ${report.conditions.map((c) => `| ${c.label} | ${vs(c, "fixed", 5)} | ${vs(c, "fixed", 8)} | ${vs(c, "random", 5)} | ${vs(c, "random", 8)} |`).join("\n")}
 
+## Testing a likely intuition twice
+
+From the sixth scenario on, an intuition that looks likely after one scenario is tested again. "Likely" means 80% or more after 8 predictions.
+
+| Learners | "Likely" was right, with retest | Without | Accuracy, with retest | Without |
+|---|---|---|---|---|
+${report.conditions.map((c) => `| ${c.label} | ${pct(c.secondLook.with.likelyRight)} | ${pct(c.secondLook.without.likelyRight)} | ${pct(c.secondLook.with.accuracy)} | ${pct(c.secondLook.without.accuracy)} |`).join("\n")}
+
 ## Predictions needed to match adaptive after 5, and the stopping rule
 
 | Learners | Fixed order | Random order | Mean predictions before the lab stops | Stops before 8 |

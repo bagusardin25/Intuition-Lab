@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS, getItem } from "@/lib/data/items";
+import { DEMO_ITEM, ITEMS, getItem } from "@/lib/data/items";
 import { priorMarginals } from "@/lib/data/misconceptions";
 import {
   expectedInfoGain,
+  family,
   likelihood,
   modelDriven,
+  needsSecondLook,
   predictive,
+  type Reading,
   selectNext,
   shouldStop,
+  timesTested,
   updateWithExplanation,
   updateWithPrediction,
 } from "@/lib/engine";
-import { CODES } from "@/lib/types";
+import { CODES, type Marginals } from "@/lib/types";
 
 describe("response model", () => {
   it("is a probability distribution for every item, held set and confidence", () => {
@@ -76,9 +80,9 @@ describe("Bayesian update", () => {
 
   it("applies explanation tags as soft evidence", () => {
     const m0 = priorMarginals();
-    const m1 = updateWithExplanation(m0, getItem("brokenString"), [{ code: "I5", p: 0.9 }], false, false);
+    const m1 = updateWithExplanation(m0, getItem("brokenString"), { tags: [{ code: "I5", p: 0.9 }], reasoningCorrect: false }, false);
     expect(m1.I5).toBeGreaterThan(m0.I5);
-    const m2 = updateWithExplanation(m0, getItem("brokenString"), [], true, true);
+    const m2 = updateWithExplanation(m0, getItem("brokenString"), { tags: [], reasoningCorrect: true }, true);
     expect(m2.I5).toBeLessThan(m0.I5);
   });
 });
@@ -88,11 +92,81 @@ describe("right answer, wrong reason", () => {
     const m0 = priorMarginals();
     const item = getItem("brokenString");
     const m1 = updateWithPrediction(m0, item, "A", 3);
-    const m2 = updateWithExplanation(m1, item, [{ code: "CF", p: 0.9 }], false, true);
+    const m2 = updateWithExplanation(m1, item, { tags: [{ code: "CF", p: 0.9 }], reasoningCorrect: false }, true, m0);
     expect(m1.CF).toBeLessThan(m0.CF);
     expect(m2.CF).toBeGreaterThan(m0.CF);
     // the intuition that was not mentioned stays where the prediction left it
     expect(m2.I5).toBe(m1.I5);
+  });
+});
+
+/** Answers one scenario and explains it, the way the lab does. */
+function turn(m: Marginals, itemId: string, optionId: string, reading: Reading) {
+  const item = getItem(itemId);
+  const after = updateWithPrediction(m, item, optionId, 3);
+  return updateWithExplanation(after, item, reading, optionId === item.correctOptionId, m);
+}
+
+describe("reasons", () => {
+  const push: Reading = { tags: [{ code: "AF2", p: 0.9 }], reasoningCorrect: false };
+
+  it("does not forget a wrong reason given behind three right answers", () => {
+    let m = priorMarginals();
+    for (const id of ["tableEdge", "planeDrop", "puckForces"]) m = turn(m, id, "A", push);
+    expect(m.AF2).toBeGreaterThan(0.9);
+  });
+
+  it("lets one clear wrong reason show after a run of sound answers", () => {
+    let m = priorMarginals();
+    for (const id of ["tableEdge", "planeDrop", "spaceProbe"]) m = updateWithPrediction(m, getItem(id), "A", 3);
+    expect(m.AF2).toBeLessThan(0.1);
+    expect(turn(m, "puckForces", "A", push).AF2).toBeGreaterThan(0.3);
+  });
+
+  it("believes a student who overlooked a condition: naming friction does not count as 'motion runs out'", () => {
+    const m0 = priorMarginals();
+    const m1 = turn(m0, "icePuck", "B", { tags: [], reasoningCorrect: null, overlooked: true });
+    expect(m1.I3).toBe(m0.I3);
+    expect(turn(m0, "icePuck", "B", { tags: [], reasoningCorrect: null }).I3).toBeGreaterThan(m0.I3);
+  });
+
+  it("never claims more than 95% or less than 5%", () => {
+    let m = priorMarginals();
+    for (let i = 0; i < 10; i++) m = turn(m, "icePuck", "B", { tags: [{ code: "I3", p: 1 }], reasoningCorrect: false });
+    expect(m.I3).toBe(0.95);
+  });
+});
+
+describe("second look", () => {
+  // everything right except the crash: the case where one click was the only evidence
+  function play(untilStop: boolean) {
+    let m = priorMarginals();
+    const done = new Set<string>();
+    let id = "brokenString";
+    while (true) {
+      const item = getItem(id);
+      m = updateWithPrediction(m, item, id === "cartCrash" ? "B" : "A", 3);
+      done.add(id);
+      if (untilStop && shouldStop(m, ITEMS, done)) return { m, done };
+      const next = selectNext(m, ITEMS, done, { lastFamily: family(item) });
+      if (!next) return { m, done };
+      id = next.id;
+    }
+  }
+
+  it("tests an intuition again before the lab stops on it", () => {
+    const { done } = play(true);
+    expect(done.has("cartPush")).toBe(true);
+    expect(timesTested(ITEMS, done).AR1).toBe(2);
+    expect(done.size).toBeLessThanOrEqual(8);
+  });
+
+  it("does not stop while a likely intuition rests on one scenario", () => {
+    const m = { ...priorMarginals(), ...Object.fromEntries(CODES.map((c) => [c, 0.05])), AR1: 0.9 } as Marginals;
+    const five = new Set(["brokenString", "tableEdge", "spaceProbe", "cartCrash", "rollRace"]);
+    expect(needsSecondLook(m, ITEMS, five)).toEqual(["AR1"]);
+    expect(shouldStop(m, ITEMS, five)).toBe(false);
+    expect(shouldStop({ ...m, AR1: 0.05 }, ITEMS, five)).toBe(true);
   });
 });
 
@@ -120,12 +194,17 @@ describe("item selection", () => {
 
   it("stops at the max budget and not before the minimum", () => {
     const m0 = priorMarginals();
-    expect(shouldStop(m0, 2)).toBe(false);
-    expect(shouldStop(m0, 8)).toBe(true);
+    const first = (n: number) => new Set(ITEMS.slice(0, n).map((i) => i.id));
+    expect(shouldStop(m0, ITEMS, first(2))).toBe(false);
+    expect(shouldStop(m0, ITEMS, first(8))).toBe(true);
   });
 });
 
 describe("item bank", () => {
+  it("does not contain the scenario the landing page gives away", () => {
+    expect(ITEMS.map((i) => i.scenario)).not.toContain(DEMO_ITEM.scenario);
+  });
+
   it("has 12 items, valid correct options, and every code tested by at least 2 items", () => {
     expect(ITEMS).toHaveLength(12);
     const count: Record<string, number> = {};

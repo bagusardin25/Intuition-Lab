@@ -94,7 +94,8 @@ export default function MethodPage() {
       <Section id="engine" eyebrow="03" title="A small Bayesian model, fully deterministic.">
         <ol className="list-decimal space-y-3 pl-5">
           <li>
-            <span className="text-ink">Belief.</span> For each intuition the lab keeps the probability that you hold it.
+            <span className="text-ink">Belief.</span> For each intuition the lab keeps the probability that you hold it. It
+            never goes below 5% or above 95%: two to four scenarios per intuition cannot support more.
           </li>
           <li>
             <span className="text-ink">Response model.</span> Someone holding an intuition usually picks the option that
@@ -108,14 +109,21 @@ export default function MethodPage() {
             probabilities.
           </li>
           <li>
-            <span className="text-ink">Explanations.</span> The AI coach tags your one-sentence explanation. A tag counts
-            as evidence (it multiplies the odds by at most 10), so a right answer given for the wrong reason still shows
-            up. When the AI is unavailable, a simpler offline coach replies and the profile stays as it was.
+            <span className="text-ink">Explanations.</span> You give your reason before the lab explains anything. The AI
+            coach tags it, and a tag counts as evidence (it multiplies the odds by at most 10). A right answer with a wrong
+            reason is not counted in your favour. A wrong answer with real physics that misses a stated condition, such as
+            friction on ice that has none, is not counted against you. Your answer to the coach’s question changes nothing.
+            When the AI is unavailable, a simpler offline coach replies and the profile stays as it was.
           </li>
           <li>
             <span className="text-ink">Next scenario.</span> The lab picks the unanswered item with the largest
-            expected information gain — the one whose answer is expected to shrink uncertainty the most. It stops
-            when every probability is below 20% or above 80% (after at least 5 items), or after 8.
+            expected information gain — the one whose answer is expected to shrink uncertainty the most. From the sixth
+            scenario on, an intuition that looks likely after a single scenario is tested again first. The lab stops after 8
+            scenarios, or after 5 to 7 when every probability is below 20% or above 80% and nothing likely was tested only once.
+          </li>
+          <li>
+            <span className="text-ink">Words.</span> The profile says “likely” from 80%, and only after two scenarios. Before
+            that it says “possible, tested once”.
           </li>
         </ol>
         <p className="text-sm text-ink-3">
@@ -185,7 +193,8 @@ export default function MethodPage() {
           <li>Intuitions are situation-dependent. The profile is a set of probabilities, not a label.</li>
           <li>Priors are assumptions. Eight intuitions and twelve items cover a slice of mechanics only.</li>
           <li>The offline coach (used when AI is unavailable) recognises only common phrasings.</li>
-          <li>No real student data has been collected. Your explanation, with the scenario and your prediction, is sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>
+          <li>The coach replies in your language. Its replies are checked for giving the answer away, but that check reads English best.</li>
+          <li>No real student data has been collected. Your explanation and your answer to the coach, with the scenario and your prediction, are sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>
         </ul>
       </Section>
 
