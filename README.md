@@ -2,6 +2,8 @@
 
 **Physics simulations that read your intuition before they show you the truth, so students fix the idea behind the answer, not just the answer.**
 
+**[Try the live lab](https://intuition-lab-sigma.vercel.app)** · [How it was evaluated](https://intuition-lab-sigma.vercel.app/method#evaluation)
+
 ![Intuition Lab landing page with the "string snaps" simulation](docs/screenshots/landing.png)
 
 Built for **ConstructEd 2026**: "Build beyond the right answer to construct a new educational future."
