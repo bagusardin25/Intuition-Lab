@@ -1224,6 +1224,62 @@ const cartPush = () => truckItem({ id: "cartPush", kind: "push" });
 
 // ---------------------------------------------------------------------------------------------------
 
+/**
+ * The looping demo on the landing page. It is deliberately not one of the lab's scenarios: a demo of a lab scenario
+ * shows its answer to every student before they predict.
+ */
+function pendulumCut(): Item {
+  const { L, m, r, y: top } = M.PENDULUM;
+  const sim: ItemSim = {
+    params: {},
+    controls: [],
+    build: () => M.pendulumCut(),
+    plot: { title: "Height", unit: "m", series: [{ label: "ball", get: (f) => f.b.ball.y - r }] },
+    readouts: (f) => [{ label: "speed", value: fmt(speed(f.b.ball)), unit: "m/s" }],
+    law: () => ({
+      name: "Speed zero at the top of the swing",
+      equation: "v = 0, then only gravity acts",
+      numbers: ["At the top of the swing the ball stands still for an instant. Cut there, it falls straight down."],
+    }),
+    velocity: ["ball"],
+  };
+  const real = lazy(sim);
+  const links = { links: (t: number) => (t < real().tDecision ? [{ ...linkTo(real(), t), y1: top }] : []) };
+  const options = [
+    opt("A", "Drops straight down", [], realMotion(real, links)),
+    opt("B", "Flies on the way it was swinging", [], predicted(real, (tau, s0) => {
+      const v = 2.4;
+      const vy = v * Math.sin(M.PENDULUM.swing);
+      const tLand = (vy + Math.sqrt(vy * vy + 2 * G * (s0.ball.y - r))) / G;
+      const tt = Math.min(tau, tLand);
+      return { ball: { x: s0.ball.x + v * Math.cos(M.PENDULUM.swing) * tt, y: s0.ball.y + vy * tt - 0.5 * G * tt * tt } };
+    }, links)),
+  ];
+  return withReal(
+    {
+      id: "pendulumCut",
+      scenario: "pendulumCut",
+      title: "Cut at the top",
+      prompt: `A ${m} kg ball swings on a ${L} m string. The string is cut when the ball reaches the top of its swing.`,
+      question: "Where does the ball go?",
+      brief: { givens: [], assumptions: [], read: "" },
+      sim,
+      view: "side",
+      world: { xMin: -1.45, xMax: 2.95, yMin: -0.25, yMax: 2.5 },
+      timeScale: 0.6,
+      strobe: 0.07,
+      traced: ["ball"],
+      options,
+      correctOptionId: "A",
+      relevant: [],
+      outcome: "It drops straight down: at the top of the swing it stands still for an instant, so there is no motion to carry on.",
+    },
+    real,
+  );
+}
+
+export const DEMO_ITEM: Item = pendulumCut();
+
 export const ITEMS: Item[] = [
   brokenString(),
   tableEdge(),

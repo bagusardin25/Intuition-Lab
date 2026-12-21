@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS, getItem } from "@/lib/data/items";
+import { DEMO_ITEM, ITEMS, getItem } from "@/lib/data/items";
 import { priorMarginals } from "@/lib/data/misconceptions";
 import {
   expectedInfoGain,
@@ -126,6 +126,10 @@ describe("item selection", () => {
 });
 
 describe("item bank", () => {
+  it("does not contain the scenario the landing page gives away", () => {
+    expect(ITEMS.map((i) => i.scenario)).not.toContain(DEMO_ITEM.scenario);
+  });
+
   it("has 12 items, valid correct options, and every code tested by at least 2 items", () => {
     expect(ITEMS).toHaveLength(12);
     const count: Record<string, number> = {};

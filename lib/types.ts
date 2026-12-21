@@ -32,7 +32,9 @@ export type ScenarioType =
   | "spaceProbe"
   | "probeBurn"
   | "cartCrash"
-  | "cartPush";
+  | "cartPush"
+  /** landing page only */
+  | "pendulumCut";
 
 export type Confidence = 1 | 2 | 3;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventOf, forceOn, sampleAt, speed, type Trajectory } from "./core";
-import { CAR, G, PUCK_HIT, PUSH_ON, TRUCK, circleRelease, crash, dropRace, icePuck, planeDrop, probe, push, rollRace, tableEdge } from "./models";
+import { CAR, G, PENDULUM, PUCK_HIT, PUSH_ON, TRUCK, circleRelease, crash, dropRace, icePuck, pendulumCut, planeDrop, probe, push, rollRace, tableEdge } from "./models";
 
 // Every model is integrated numerically (RK4, dt = 1 ms) from its forces. These tests check the integrated
 // result against closed-form solutions and conservation laws, so the animation is not merely plausible.
@@ -37,6 +37,28 @@ describe("projectile off a table", () => {
     const f = sampleAt(traj, 0.1);
     expect(f.b.ball.ax).toBeCloseTo(0, 12);
     expect(f.b.ball.ay).toBeCloseTo(0, 12);
+  });
+});
+
+describe("pendulum cut at the top of its swing (landing demo)", () => {
+  const { traj, tDecision } = pendulumCut();
+  const { L, y: top, r, swing } = PENDULUM;
+
+  it("keeps the string length and the energy while it swings", () => {
+    const E = (f: (typeof traj.frames)[number]) => 0.5 * speed(f.b.ball) ** 2 + G * f.b.ball.y;
+    for (const f of traj.frames.filter((f) => f.t < tDecision - 1e-9)) {
+      expect(Math.hypot(f.b.ball.x, f.b.ball.y - top)).toBeCloseTo(L, 6);
+      expect(E(f)).toBeCloseTo(E(traj.frames[0]), 6);
+    }
+  });
+
+  it("is cut at rest, as high as it started, and then falls straight down", () => {
+    const cut = sampleAt(traj, tDecision).b.ball;
+    expect(speed(cut)).toBeLessThan(1e-6);
+    expect(cut.x).toBeCloseTo(L * Math.sin(swing), 5);
+    const land = eventOf(traj, "land")!;
+    expect(land.x).toBeCloseTo(cut.x, 6);
+    expect(land.t - tDecision).toBeCloseTo(Math.sqrt((2 * (cut.y - r)) / G), 6);
   });
 });
 

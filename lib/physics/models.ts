@@ -11,6 +11,7 @@ export type SceneSpec =
   | { kind: "sky" }
   | { kind: "tower"; H: number }
   | { kind: "pivot"; R: number }
+  | { kind: "pendulum"; y: number; L: number; swing: number }
   | { kind: "tube"; R: number }
   | { kind: "ice"; x0: number; x1: number; y0: number; y1: number }
   | { kind: "space" }
@@ -169,6 +170,45 @@ export function circleRelease(p: { v: number }, kind: "string" | "tube", post: n
     tDecision: tSnap,
     scene: kind === "string" ? { kind: "pivot", R } : { kind: "tube", R },
     shapes: { ball: { shape: "ball", r: 0.09 } },
+  };
+}
+
+// --- Landing page only: a pendulum whose string is cut at the top of its swing (side view) ----------------
+
+export const PENDULUM = { m: 0.2, L: 1.2, y: 2.1, r: 0.07, swing: (55 * Math.PI) / 180 };
+
+export function pendulumCut(): Built {
+  const { m, L, y: top, r, swing } = PENDULUM;
+  const traj = run({
+    bodies: [{ id: "ball", m, x: -L * Math.sin(swing), y: top - L * Math.cos(swing), vx: 0, vy: 0 }],
+    mode: { attached: true },
+    forces: (_t, s, md) => {
+      if (!md.attached) return [weight("ball", m)];
+      const k = s.get("ball");
+      const d = Math.hypot(k.x, k.y - top);
+      const ux = -k.x / d;
+      const uy = (top - k.y) / d;
+      // the string holds the part of the weight along it and supplies the centripetal force
+      const T = m * (G * uy + (k.vx * k.vx + k.vy * k.vy) / d);
+      return [weight("ball", m), { body: "ball", kind: "tension", label: "T", fx: T * ux, fy: T * uy }];
+    },
+    events: [
+      {
+        kind: "snap",
+        label: "string cut",
+        body: "ball",
+        g: (_t, s) => (s.get("ball").x > 0 ? -s.get("ball").vx : -1), // the ball stops for an instant on the right
+        apply: (_s, md) => (md.attached = false),
+      },
+      { kind: "land", label: "", body: "ball", g: (_t, s) => r - s.get("ball").y, apply: (s) => s.rest("ball") },
+    ],
+    T: 2.15,
+  });
+  return {
+    traj,
+    tDecision: traj.events.find((e) => e.kind === "snap")!.t,
+    scene: { kind: "pendulum", y: top, L, swing },
+    shapes: { ball: { shape: "ball", r } },
   };
 }
 

@@ -330,6 +330,25 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.fill();
       break;
     }
+    case "pendulum": {
+      groundLine(ctx, tx, W);
+      ctx.strokeStyle = P.line2;
+      ctx.setLineDash([2, 5]);
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(tx.sx(0), tx.sy(sc.y), tx.s * sc.L, Math.PI / 2 - sc.swing, Math.PI / 2 + sc.swing);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(tx.sx(-0.35), tx.sy(sc.y));
+      ctx.lineTo(tx.sx(0.35), tx.sy(sc.y));
+      ctx.stroke();
+      ctx.fillStyle = P.text2;
+      ctx.beginPath();
+      ctx.arc(tx.sx(0), tx.sy(sc.y), compact ? 2 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
     case "tube": {
       ctx.fillStyle = P.stage2;
       ctx.strokeStyle = P.line2;
