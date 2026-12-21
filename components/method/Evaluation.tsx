@@ -29,7 +29,9 @@ const th = "px-4 py-2.5 font-medium";
 const td = "px-4 py-2.5";
 
 export function Evaluation() {
-  const worse = report.conditions.filter((c) => gain(c, 5).high < 0);
+  const worse = report.conditions.filter((c) => gain(c, 5).high < 0 || gain(c, END).high < 0);
+  const cost = report.conditions.map((c) => c.secondLook.without.accuracy - c.secondLook.with.accuracy);
+  const hard = report.conditions.find((c) => c.id === "overconfident")!;
   const taggers: [string, TaggerMetrics][] = [
     ["Offline rules", tagger.rules.test],
     ...(tagger.claude ? ([[`AI coach (${tagger.claude.model})`, tagger.claude.test]] as [string, TaggerMetrics][]) : []),
@@ -56,7 +58,7 @@ export function Evaluation() {
         {worse.length > 0 && (
           <>
             {" "}
-            It can also hurt early on: after 5 predictions it trails the fixed order for {worse.map((c) => `“${c.label.toLowerCase()}”`).join(" and ")} (below).
+            It can also hurt: it trails the fixed order for {worse.map((c) => `“${c.label.toLowerCase()}”`).join(" and ")} (below).
           </>
         )}
       </p>
@@ -96,6 +98,14 @@ export function Evaluation() {
       <p className="text-sm text-ink-3">
         “Right” means on the correct side of 50%. Brackets show the 95% interval. Only {pct(main.stopping.stoppedBeforeMax)} of simulated learners
         reach a clear profile before prediction {END}, so expect to make all {END}.
+      </p>
+
+      <h3 className="pt-2 text-lg font-semibold text-ink">Why the lab tests a likely intuition twice</h3>
+      <p>
+        One wrong answer can be a slip. With the second test, an intuition the lab calls likely was really there{" "}
+        <span className="font-semibold text-ink">{pct(main.secondLook.with.likelyRight)}</span> of the time, instead of {pct(main.secondLook.without.likelyRight)}. For
+        overconfident learners it is {pct(hard.secondLook.with.likelyRight)} instead of {pct(hard.secondLook.without.likelyRight)}. The price is{" "}
+        {(Math.min(...cost) * 100).toFixed(1)} to {(Math.max(...cost) * 100).toFixed(1)} points of overall accuracy. We chose to be wrong less often when we name an idea.
       </p>
 
       <h3 className="pt-2 text-lg font-semibold text-ink">Reading explanations</h3>

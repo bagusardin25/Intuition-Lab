@@ -146,9 +146,9 @@ export function useLabSession() {
     const after = updateWithExplanation(
       before,
       item,
-      result.tags,
-      result.reasoningCorrect,
+      result,
       resp.optionId === item.correctOptionId,
+      s.profile.history.findLast((h) => h.itemId === itemId && h.source === "prediction")?.before,
     );
     write({
       ...s,
@@ -171,7 +171,7 @@ export function useLabSession() {
     if (s) write({ ...s, done: false });
   }, []);
 
-  const stopSuggested = session ? shouldStop(session.profile.marginals, session.responses.length) : false;
+  const stopSuggested = session ? shouldStop(session.profile.marginals, ITEMS, answered) : false;
 
   return {
     session,
