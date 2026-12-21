@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Evaluation } from "@/components/method/Evaluation";
 import { ITEMS } from "@/lib/data/items";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 
@@ -107,9 +108,9 @@ export default function MethodPage() {
             probabilities.
           </li>
           <li>
-            <span className="text-ink">Explanations.</span> The coach tags your one-sentence explanation. A tag counts
-            as soft evidence (it multiplies the odds by at most 3), so a right answer given for the wrong reason still
-            shows up.
+            <span className="text-ink">Explanations.</span> The AI coach tags your one-sentence explanation. A tag counts
+            as evidence (it multiplies the odds by at most 10), so a right answer given for the wrong reason still shows
+            up. When the AI is unavailable, a simpler offline coach replies and the profile stays as it was.
           </li>
           <li>
             <span className="text-ink">Next scenario.</span> The lab picks the unanswered item with the largest
@@ -175,31 +176,7 @@ export default function MethodPage() {
       </Section>
 
       <Section id="evaluation" eyebrow="05" title="Evaluation">
-        <div className="card border-dashed bg-surface-2/40 p-5">
-          <p className="font-medium text-ink">Not run yet.</p>
-          <p className="mt-1 text-[15px]">
-            Results will appear here from <span className="font-mono text-sm">evidence/eval-report.json</span> once{" "}
-            <span className="font-mono text-sm">npm run eval</span> has run. Nothing on this page is a placeholder
-            number.
-          </p>
-        </div>
-        <p>Planned measurements:</p>
-        <ul className="list-disc space-y-2 pl-5">
-          <li>
-            <span className="text-ink">Simulated learners.</span> 1,000 synthetic students with known intuitions answer
-            through the response model. We measure how often the profile recovers the truth, its Brier score, and how
-            many items it needs — adaptive order vs fixed order vs random order.
-          </li>
-          <li>
-            <span className="text-ink">Robustness.</span> Learners who don’t match the model: higher slip rates,
-            correlated intuitions, and situation-dependent answers (the FCI authors note commonsense beliefs depend on
-            context).
-          </li>
-          <li>
-            <span className="text-ink">Explanation tagger.</span> Precision and recall on a labelled set of
-            explanations we wrote from the FCI descriptions (clearly marked as constructed, not real student text).
-          </li>
-        </ul>
+        <Evaluation />
       </Section>
 
       <Section id="limits" eyebrow="06" title="Honest limits">
@@ -207,8 +184,8 @@ export default function MethodPage() {
           <li>Simulated learners show the engine works as designed. They do not show that students learn more.</li>
           <li>Intuitions are situation-dependent. The profile is a set of probabilities, not a label.</li>
           <li>Priors are assumptions. Eight intuitions and twelve items cover a slice of mechanics only.</li>
-          <li>The rule-based coach (used when AI is unavailable) recognises only common phrasings.</li>
-          <li>No real student data has been collected. Nothing leaves your browser except your explanation text, sent to the coach.</li>
+          <li>The offline coach (used when AI is unavailable) recognises only common phrasings.</li>
+          <li>No real student data has been collected. Your explanation, with the scenario and your prediction, is sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>
         </ul>
       </Section>
 

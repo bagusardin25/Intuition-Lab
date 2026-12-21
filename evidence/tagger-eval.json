@@ -1,0 +1,2362 @@
+{
+  "generatedAt": "2026-12-21T21:03:45.923Z",
+  "command": "npm run eval:tagger",
+  "dataset": {
+    "rows": 96,
+    "test": 48,
+    "constructed": true
+  },
+  "rules": {
+    "all": {
+      "n": 96,
+      "precision": 0.96,
+      "recall": 0.75,
+      "f1": 0.8421052631578947,
+      "falseAlarms": 2,
+      "controls": 32,
+      "wrongReasonCaught": 11,
+      "wrongReasonTotal": 16
+    },
+    "test": {
+      "n": 48,
+      "precision": 0.8947368421052632,
+      "recall": 0.53125,
+      "f1": 0.6666666666666666,
+      "falseAlarms": 2,
+      "controls": 16,
+      "wrongReasonCaught": 3,
+      "wrongReasonTotal": 8
+    },
+    "rows": [
+      {
+        "id": "I3-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It has to run out of energy at some point, everything stops in the end",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "the hit only gives it so much push and that push gets used up",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Things naturally slow down once you stop pushing them",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it still has some of the hit in it at first and then that wears off",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "The force from the stick is still inside the puck but it's getting weaker",
+        "labels": [
+          "I3"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "I3-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "after the engine stops the probe slowly loses its speed",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It keeps going for now because the hit was strong, it would stop later when that energy is gone",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I3-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "It curved and then goes straight, until the thrust it stored up fades",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ]
+      },
+      {
+        "id": "I5-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "it was already going in a circle so it keeps turning for a bit",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The ball still has the spinning motion in it when the string breaks",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It got used to moving round so the path stays bent",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The tube taught it to curve so it carries on curving outside",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "it has circular momentum left from the tube",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Because the marble was following a curve it will continue in that curve",
+        "labels": [
+          "I5"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "I5-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It looks straight but really the circular motion is just dying out quickly",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ]
+      },
+      {
+        "id": "I5-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The tube was short so the marble did not pick up enough of the curve to keep bending",
+        "labels": [
+          "I5"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "CF-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "centrifugal force throws it away from the middle",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The string was holding it in, so without it the ball gets flung outwards",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "there's an outward pull when you spin something, like in a car going round a corner",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "It goes forward but also gets pushed out by the spinning",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the marble was pressing against the outer wall so it shoots out that way",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Going round a bend pushes you to the outside, so it drifts out",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "The centrifugal force and the speed balance out so it ends up going straight",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "CF-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The outward force pushes it out of the tube and then it goes straight",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ]
+      },
+      {
+        "id": "G3-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "10 kg is way heavier so it gets down first",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G3-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Gravity pulls more on the big one so it drops quicker",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G3-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "more mass means more speed when falling, but only a little",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G3-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The heavy ball should win by a small amount because of its weight",
+        "labels": [
+          "G3"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "G3-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "heavy things fall faster so it hits the floor sooner",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G3-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The 5 kg one is pulled down harder and doesn't get as far",
+        "labels": [
+          "G3"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "G3-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "They land together because 5 m is too short for the heavier one to get ahead",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G3-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "It's only 1.2 m high, from higher up the heavy ball would land first",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "G5-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It goes straight until it loses its speed and then gravity takes over",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ]
+      },
+      {
+        "id": "G5-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "the forward speed carries it through the air first, then it falls",
+        "labels": [
+          "G5"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "G5-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Gravity doesn't really act until the ball has slowed down a bit",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ]
+      },
+      {
+        "id": "G5-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "at first it's going too fast to fall",
+        "labels": [
+          "G5"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "G5-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "The package flies along with the plane until that motion is finished and only then drops",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ]
+      },
+      {
+        "id": "G5-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it needs a moment before gravity kicks in",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ]
+      },
+      {
+        "id": "G5-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It curves because the forward push is running out and gravity slowly gets its turn",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ]
+      },
+      {
+        "id": "G5-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The speed from the plane holds it up at the start, after that it falls more and more",
+        "labels": [
+          "G5"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "AF2-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "nothing is pushing it forward any more once it leaves the table",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The plane isn't pushing the package anymore so it just drops down",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "AF2-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "without an engine it can't keep moving forward",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it is moving so there has to be a force on it",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Something must be keeping it going or it would stop",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The engine is off so there's nothing to keep it moving",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "The plane's force stays with the package and carries it forward",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ]
+      },
+      {
+        "id": "AF2-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "There is no force now, so it must be about to stop moving",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "CI-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the thruster points up so that's where it goes",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ]
+      },
+      {
+        "id": "CI-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The new push replaces the old motion",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ]
+      },
+      {
+        "id": "CI-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It was going right and gets pushed up so it goes in between, diagonally",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ]
+      },
+      {
+        "id": "CI-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "both directions combine into one straight slanted line straight away",
+        "labels": [
+          "CI"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "CI-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Once the engine fires it only moves in the direction of the engine",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ]
+      },
+      {
+        "id": "CI-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "right plus up equals diagonal",
+        "labels": [
+          "CI"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "CI-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It takes a while but the last force always wins, so it turns all the way up",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ]
+      },
+      {
+        "id": "CI-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The curve is it switching over from the old direction to the thruster's direction",
+        "labels": [
+          "CI"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "AR1-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "trucks are massive so the car gets hit way more",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "AR1-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The truck has more mass so it puts out more force",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "AR1-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the car flies away, that means the truck pushed harder",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "AR1-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The truck is doing all the work, the car hardly pushes back",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "AR1-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "if they pushed equally nothing would move, so the truck must push more",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "AR1-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The heavier one always wins the pushing",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "AR1-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "They're equal here because the truck was slow, a fast truck would push more than the car",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "AR1-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The pushes are the same only because the engine isn't at full power yet",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": []
+      },
+      {
+        "id": "correct-1",
+        "split": "dev",
+        "kind": "correct",
+        "text": "Once the string is gone there's no force on it, so it keeps its velocity in a straight line",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-2",
+        "split": "test",
+        "kind": "correct",
+        "text": "the tube wall was what bent the path, without it the marble goes along the tangent",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-3",
+        "split": "dev",
+        "kind": "correct",
+        "text": "It keeps its forward speed while gravity speeds it up downwards the whole time",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-4",
+        "split": "test",
+        "kind": "correct",
+        "text": "The package has the same forward speed as the plane and falls at the same time",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-5",
+        "split": "dev",
+        "kind": "correct",
+        "text": "The heavier ball has more gravity on it but also more mass to move, so the acceleration is the same",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-6",
+        "split": "test",
+        "kind": "correct",
+        "text": "Falling time only depends on the height, and both have the same forward speed",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-7",
+        "split": "dev",
+        "kind": "correct",
+        "text": "no friction means no force, so the speed stays constant",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-8",
+        "split": "test",
+        "kind": "correct",
+        "text": "Constant velocity means the net force is zero",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-9",
+        "split": "dev",
+        "kind": "correct",
+        "text": "The thruster adds upward velocity bit by bit and the sideways velocity stays the same",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-10",
+        "split": "test",
+        "kind": "correct",
+        "text": "It has constant speed to the right and constant acceleration up, which makes a parabola",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-11",
+        "split": "dev",
+        "kind": "correct",
+        "text": "Newton's third law, the forces are equal and opposite, the car just has less mass",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-12",
+        "split": "test",
+        "kind": "correct",
+        "text": "They push on each other equally, the road is what pushes the truck forward",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-13",
+        "split": "dev",
+        "kind": "correct",
+        "text": "I see now, the string was the only thing turning it, so it leaves along the tangent",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "correct-14",
+        "split": "test",
+        "kind": "correct",
+        "text": "I was thinking of real ice, but with zero friction nothing changes its speed",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-1",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "There is no centrifugal force, so it just goes straight",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-2",
+        "split": "test",
+        "kind": "rejects",
+        "text": "It doesn't keep curving because nothing pulls it to the centre anymore",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-3",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "I used to think heavier things fall faster but the mass cancels out",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-4",
+        "split": "test",
+        "kind": "rejects",
+        "text": "Being heavier does not make it fall faster",
+        "labels": [],
+        "predicted": [
+          "G3"
+        ]
+      },
+      {
+        "id": "rejects-5",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "It won't slow down because there is no friction",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-6",
+        "split": "test",
+        "kind": "rejects",
+        "text": "You don't need a force to keep something moving",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-7",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "Gravity doesn't wait for it to slow down, it acts right away",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-8",
+        "split": "test",
+        "kind": "rejects",
+        "text": "The truck does not push harder, the forces are equal and opposite",
+        "labels": [],
+        "predicted": [
+          "AR1"
+        ]
+      },
+      {
+        "id": "rejects-9",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "Nothing pushes it outward, it only looks like that from inside",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "rejects-10",
+        "split": "test",
+        "kind": "rejects",
+        "text": "It can't just turn and follow the thruster, it still has its sideways velocity",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-1",
+        "split": "dev",
+        "kind": "vague",
+        "text": "I just guessed",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-2",
+        "split": "test",
+        "kind": "vague",
+        "text": "not sure, it felt right",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-3",
+        "split": "dev",
+        "kind": "vague",
+        "text": "because of physics",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-4",
+        "split": "test",
+        "kind": "vague",
+        "text": "I saw this in a video once",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-5",
+        "split": "dev",
+        "kind": "vague",
+        "text": "space is weird",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-6",
+        "split": "test",
+        "kind": "vague",
+        "text": "I read the question wrong",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-7",
+        "split": "dev",
+        "kind": "vague",
+        "text": "that's what always happens in movies",
+        "labels": [],
+        "predicted": []
+      },
+      {
+        "id": "vague-8",
+        "split": "test",
+        "kind": "vague",
+        "text": "it seemed like the obvious one",
+        "labels": [],
+        "predicted": []
+      }
+    ]
+  },
+  "claude": {
+    "model": "claude-haiku-5-5",
+    "failures": 0,
+    "latency": {
+      "medianMs": 2488,
+      "p95Ms": 3771
+    },
+    "all": {
+      "n": 96,
+      "precision": 0.9,
+      "recall": 0.84375,
+      "f1": 0.870967741935484,
+      "falseAlarms": 0,
+      "controls": 32,
+      "wrongReasonCaught": 11,
+      "wrongReasonTotal": 16
+    },
+    "test": {
+      "n": 48,
+      "precision": 0.9310344827586207,
+      "recall": 0.84375,
+      "f1": 0.8852459016393444,
+      "falseAlarms": 0,
+      "controls": 16,
+      "wrongReasonCaught": 5,
+      "wrongReasonTotal": 8
+    },
+    "rows": [
+      {
+        "id": "AF2-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "The plane's force stays with the package and carries it forward",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ],
+        "reply": "You think the plane's force stays with the package and keeps carrying it forward as it falls.",
+        "question": "If the plane's force is what carries the package forward, what would be pushing it forward once it has left the plane?",
+        "ms": 3003
+      },
+      {
+        "id": "AF2-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "There is no force now, so it must be about to stop moving",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying that with no force acting, the puck is about to stop because its motion is running out.",
+        "question": "If the puck is already gliding and nothing pushes or pulls it sideways, what do you think it does next?",
+        "ms": 1666
+      },
+      {
+        "id": "AF2-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "nothing is pushing it forward any more once it leaves the table",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ],
+        "reply": "You think the ball needs a forward push to keep moving, so once it leaves the table nothing carries it sideways.",
+        "question": "If nothing pushes the ball forward after it leaves the table, what do you think happens to the speed it already had?",
+        "ms": 2918
+      },
+      {
+        "id": "AF2-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The plane isn't pushing the package anymore so it just drops down",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ],
+        "reply": "You think the package drops straight down because the plane stops pushing it at the moment of release.",
+        "question": "The package already has the plane's forward speed when it's released, so what do you think keeps that speed going or lets it fade in your picture?",
+        "ms": 2743
+      },
+      {
+        "id": "AF2-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "without an engine it can't keep moving forward",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think the package needs the engine to keep moving forward, so once it's released it would lose its forward motion.",
+        "question": "What do you think is actually holding the package's forward speed once it leaves the plane?",
+        "ms": 2363
+      },
+      {
+        "id": "AF2-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it is moving so there has to be a force on it",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ],
+        "reply": "You're saying the puck needs a forward force because it is moving, so motion itself must be kept up by a push.",
+        "question": "If the puck already has its speed, what would a forward force change about how it moves?",
+        "ms": 1562
+      },
+      {
+        "id": "AF2-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Something must be keeping it going or it would stop",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "AF2"
+        ],
+        "reply": "You're saying the puck needs something constantly keeping it going, or else it would come to a stop.",
+        "question": "If nothing pushed the puck at all, what do you think would happen to its speed as it slides across the ice?",
+        "ms": 1685
+      },
+      {
+        "id": "AF2-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The engine is off so there's nothing to keep it moving",
+        "labels": [
+          "AF2"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying that once the thruster switches off, nothing is left to keep the probe moving, so it will slow down and stop.",
+        "question": "Far from any planet, what do you think would happen to the probe's speed if nothing pushed or pulled on it at all?",
+        "ms": 2260
+      },
+      {
+        "id": "AR1-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "They're equal here because the truck was slow, a fast truck would push more than the car",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [],
+        "reply": "You think the forces match only because the truck is slow, and that a faster truck would push harder on the car.",
+        "question": "If the truck hit the car at 9 m/s instead, would you still expect the two sensors to read the same, and what in your idea tells you that?",
+        "ms": 3771
+      },
+      {
+        "id": "AR1-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The pushes are the same only because the engine isn't at full power yet",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [],
+        "reply": "You're saying the pushes match only because the engine isn't at full power yet, so the equal result looks like an exception to you.",
+        "question": "If the engine were at full power, would you expect the truck to push the car harder than the car pushes back?",
+        "ms": 1454
+      },
+      {
+        "id": "AR1-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "trucks are massive so the car gets hit way more",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ],
+        "reply": "You're saying the truck's bigger mass means it pushes the car harder, so the car takes the bigger hit.",
+        "question": "If the truck pushes the car, what do you think the car pushes back on the truck with?",
+        "ms": 1488
+      },
+      {
+        "id": "AR1-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The truck has more mass so it puts out more force",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ],
+        "reply": "You think the heavier truck puts out a bigger force in the crash because it has more mass.",
+        "question": "If the truck and car push on each other, what could you test to see whether one force is bigger than the other?",
+        "ms": 1547
+      },
+      {
+        "id": "AR1-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the car flies away, that means the truck pushed harder",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [],
+        "reply": "You think the truck pushed harder because the car ends up flying away faster than the truck moves.",
+        "question": "Could the car speed up a lot even if the truck's push and the car's push were the same size, given how different their masses are?",
+        "ms": 3880
+      },
+      {
+        "id": "AR1-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The truck is doing all the work, the car hardly pushes back",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ],
+        "reply": "You're saying the truck does all the pushing and the car barely pushes back, so the heavier truck must be exerting the bigger force.",
+        "question": "If the car pushes the truck back, does that push get smaller just because the car is lighter?",
+        "ms": 1376
+      },
+      {
+        "id": "AR1-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "if they pushed equally nothing would move, so the truck must push more",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ],
+        "reply": "You're saying that equal pushes would mean nothing moves, so the truck has to push harder to get things going.",
+        "question": "If the truck and car push on each other equally, what is actually pushing the pair forward?",
+        "ms": 1355
+      },
+      {
+        "id": "AR1-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The heavier one always wins the pushing",
+        "labels": [
+          "AR1"
+        ],
+        "predicted": [
+          "AR1"
+        ],
+        "reply": "You're saying the heavier truck always wins the pushing, so it pushes harder than the car pushes back.",
+        "question": "If the truck and car were swapped in mass but pushed the same way, would the heavier one still always push harder?",
+        "ms": 1455
+      },
+      {
+        "id": "CF-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "The centrifugal force and the speed balance out so it ends up going straight",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You think an outward centrifugal force and the ball's speed cancel out, so the ball ends up moving in a straight line.",
+        "question": "Once the string is gone, what force is still acting on the ball, and in which direction does it point?",
+        "ms": 2729
+      },
+      {
+        "id": "CF-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The outward force pushes it out of the tube and then it goes straight",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You think an outward force pushes the marble out of the tube, and after that it just travels straight.",
+        "question": "Once the marble has left the tube's end, what is actually touching it or pushing on it?",
+        "ms": 2039
+      },
+      {
+        "id": "CF-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "centrifugal force throws it away from the middle",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You're saying that once the string snaps, a centrifugal force flings the ball outward away from the middle.",
+        "question": "When the string snaps, what is the only thing that was pulling the ball toward the centre, and what would happen to the ball's path if that pull disappeared?",
+        "ms": 1462
+      },
+      {
+        "id": "CF-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The string was holding it in, so without it the ball gets flung outwards",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You're saying that once the string lets go, the ball is flung outward, as if the spinning pushes it away from the centre.",
+        "question": "If the string is cut, what do you think the ball was already doing just before the cut, and would the table push it sideways?",
+        "ms": 1505
+      },
+      {
+        "id": "CF-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "there's an outward pull when you spin something, like in a car going round a corner",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You think spinning things get pushed outward, like a car feeling pulled out on a corner, so the ball flies off sideways from the circle.",
+        "question": "Once the string is gone, what is still pulling or pushing the ball, and which way would that push it?",
+        "ms": 1627
+      },
+      {
+        "id": "CF-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "It goes forward but also gets pushed out by the spinning",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You think the ball keeps moving forward but is also pushed outward by the spinning motion, so it flies off at an angle.",
+        "question": "Once the string lets go, what do you think is still acting on the ball to push it sideways?",
+        "ms": 1483
+      },
+      {
+        "id": "CF-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the marble was pressing against the outer wall so it shoots out that way",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think the marble presses against the outer wall, and that push sends it outward once it leaves the tube.",
+        "question": "Once the marble has left the tube, what is touching it or pushing on it to keep changing its direction?",
+        "ms": 3037
+      },
+      {
+        "id": "CF-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Going round a bend pushes you to the outside, so it drifts out",
+        "labels": [
+          "CF"
+        ],
+        "predicted": [
+          "CF"
+        ],
+        "reply": "You're saying the bend pushes the marble toward the outside, so after the curve it keeps drifting that way.",
+        "question": "What do you think is actually pushing the marble outward while it is still inside the tube, and does that push still exist once it leaves the tube?",
+        "ms": 1564
+      },
+      {
+        "id": "CI-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It takes a while but the last force always wins, so it turns all the way up",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think the latest push takes over, so the probe eventually turns fully upward and follows that direction.",
+        "question": "What do you think happens to the probe's rightward speed while the thruster keeps pushing up?",
+        "ms": 2958
+      },
+      {
+        "id": "CI-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The curve is it switching over from the old direction to the thruster's direction",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [],
+        "reply": "You think the curve is the probe switching from its old direction over to the thruster's direction. You didn't say what happens after the thruster turns off.",
+        "question": "Once the thruster switches off, what do you think the probe does next, and what do you think keeps it doing that?",
+        "ms": 3837
+      },
+      {
+        "id": "CI-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "the thruster points up so that's where it goes",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think the probe simply goes wherever the thruster points, so it heads straight up.",
+        "question": "While the thruster pushes up, what do you think happens to the rightward motion the probe already had?",
+        "ms": 2488
+      },
+      {
+        "id": "CI-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The new push replaces the old motion",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think the new upward push replaces the probe's old motion, so it turns and heads straight up.",
+        "question": "While the thruster pushes up, what do you think happens to the probe's sideways motion of 2 m/s?",
+        "ms": 2314
+      },
+      {
+        "id": "CI-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It was going right and gets pushed up so it goes in between, diagonally",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think the probe will head between its rightward motion and the upward push, since it was moving right and then got pushed up.",
+        "question": "While the thruster pushes it up, what do you think happens to the rightward speed the probe already has?",
+        "ms": 2739
+      },
+      {
+        "id": "CI-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "both directions combine into one straight slanted line straight away",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [],
+        "reply": "You think the sideways push and the forward drift combine at once into one straight slanted path from the start.",
+        "question": "While the thruster is still firing, how do you think the probe's direction changes over those 1.2 seconds?",
+        "ms": 4094
+      },
+      {
+        "id": "CI-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Once the engine fires it only moves in the direction of the engine",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You think that once the engine fires, the probe moves only in the engine's direction and drops its earlier sideways motion.",
+        "question": "While the thruster keeps pushing up, what do you think happens to the 2 m/s rightward motion the probe already has?",
+        "ms": 2520
+      },
+      {
+        "id": "CI-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "right plus up equals diagonal",
+        "labels": [
+          "CI"
+        ],
+        "predicted": [
+          "CI"
+        ],
+        "reply": "You added the rightward drift and the upward push together to get one steady diagonal direction for the probe's path.",
+        "question": "While the thruster keeps firing, does the sideways speed stay the same from one second to the next, and what would that mean for the path?",
+        "ms": 3269
+      },
+      {
+        "id": "correct-1",
+        "split": "dev",
+        "kind": "correct",
+        "text": "Once the string is gone there's no force on it, so it keeps its velocity in a straight line",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying that once the string is gone, no force acts on the ball, so it keeps its velocity and travels in a straight line.",
+        "question": "If a hockey puck sliding on ice is hit so that it curves, what would you expect it to do the moment the hitting stops?",
+        "ms": 1502
+      },
+      {
+        "id": "correct-10",
+        "split": "test",
+        "kind": "correct",
+        "text": "It has constant speed to the right and constant acceleration up, which makes a parabola",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the probe keeps its rightward speed while gaining a steady upward acceleration, so the path bends into a parabola.",
+        "question": "If the thruster pushed the probe at a steady diagonal angle instead of straight up, how would you expect the path to change?",
+        "ms": 3052
+      },
+      {
+        "id": "correct-11",
+        "split": "dev",
+        "kind": "correct",
+        "text": "Newton's third law, the forces are equal and opposite, the car just has less mass",
+        "labels": [],
+        "predicted": [],
+        "reply": "Let's test that idea.",
+        "question": "If the car were a huge freight train instead, would the force it receives from the truck change, or only how much it speeds up?",
+        "ms": 1466
+      },
+      {
+        "id": "correct-12",
+        "split": "test",
+        "kind": "correct",
+        "text": "They push on each other equally, the road is what pushes the truck forward",
+        "labels": [],
+        "predicted": [],
+        "reply": "Let's test that idea.",
+        "question": "If the road stopped pushing the truck's tyres forward, what would you expect the car to do when the truck pushes it?",
+        "ms": 1352
+      },
+      {
+        "id": "correct-13",
+        "split": "dev",
+        "kind": "correct",
+        "text": "I see now, the string was the only thing turning it, so it leaves along the tangent",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said the string was the only thing turning the ball, so once it snapped the ball leaves along the tangent.",
+        "question": "If the table had rough patches that slowed the ball after the snap, how would that change the direction it travels?",
+        "ms": 2765
+      },
+      {
+        "id": "correct-14",
+        "split": "test",
+        "kind": "correct",
+        "text": "I was thinking of real ice, but with zero friction nothing changes its speed",
+        "labels": [],
+        "predicted": [],
+        "reply": "You pictured real ice with friction slowing it, then noted that with zero friction nothing would change the puck's speed.",
+        "question": "If the same puck slid onto a patch of rough ice, what would you expect its speed to do, and what would be causing that?",
+        "ms": 3258
+      },
+      {
+        "id": "correct-2",
+        "split": "test",
+        "kind": "correct",
+        "text": "the tube wall was what bent the path, without it the marble goes along the tangent",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said the tube wall bent the marble, so without it the marble keeps going along the tangent direction.",
+        "question": "If a marble rolled in a circle on a table with no walls at all, what would make it bend, and what would happen if that force suddenly stopped?",
+        "ms": 1490
+      },
+      {
+        "id": "correct-3",
+        "split": "dev",
+        "kind": "correct",
+        "text": "It keeps its forward speed while gravity speeds it up downwards the whole time",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the ball keeps its forward speed while gravity pulls it down the whole way, so the path bends from the start.",
+        "question": "If the table were twice as tall, how would you expect the landing spot to change, and why?",
+        "ms": 1530
+      },
+      {
+        "id": "correct-4",
+        "split": "test",
+        "kind": "correct",
+        "text": "The package has the same forward speed as the plane and falls at the same time",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the package keeps the plane's forward speed and falls at the same time as it moves forward, so it stays beneath the plane.",
+        "question": "If the plane were flying twice as fast when it released the package, what would change about where the package lands?",
+        "ms": 2861
+      },
+      {
+        "id": "correct-5",
+        "split": "dev",
+        "kind": "correct",
+        "text": "The heavier ball has more gravity on it but also more mass to move, so the acceleration is the same",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the heavier ball gets a bigger pull but also has more mass to move, so the two cancel out in how fast they speed up.",
+        "question": "If you swapped the 10 kg ball for a 100 kg ball, would your reasoning about how they land still hold up?",
+        "ms": 1557
+      },
+      {
+        "id": "correct-6",
+        "split": "test",
+        "kind": "correct",
+        "text": "Falling time only depends on the height, and both have the same forward speed",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the fall time depends only on height, and both balls leave the table with the same forward speed, so they land together.",
+        "question": "If you changed the table height instead of the mass, how would you expect the landing time to change?",
+        "ms": 1406
+      },
+      {
+        "id": "correct-7",
+        "split": "dev",
+        "kind": "correct",
+        "text": "no friction means no force, so the speed stays constant",
+        "labels": [],
+        "predicted": [],
+        "reply": "You think that without friction there is no force on the puck, so its speed stays the same after the hit.",
+        "question": "After the stick stops touching the puck, what is actually pushing or pulling on it, and does that change its speed?",
+        "ms": 3395
+      },
+      {
+        "id": "correct-8",
+        "split": "test",
+        "kind": "correct",
+        "text": "Constant velocity means the net force is zero",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying that because the puck moves at a steady speed, the forces on it must cancel out to zero overall.",
+        "question": "If a puck on ice were slowing down steadily, what would you think the net force on it is doing?",
+        "ms": 2609
+      },
+      {
+        "id": "correct-9",
+        "split": "dev",
+        "kind": "correct",
+        "text": "The thruster adds upward velocity bit by bit and the sideways velocity stays the same",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the thruster builds up upward speed bit by bit, while the sideways speed stays the same throughout.",
+        "question": "If a second thruster pushed the probe sideways for the same 1.2 s, how would its speed in each direction compare afterward?",
+        "ms": 2724
+      },
+      {
+        "id": "G3-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "They land together because 5 m is too short for the heavier one to get ahead",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the heavier ball would pull ahead over a longer drop, and that 5 m is just too short for that to show.",
+        "question": "If the drop were 500 m instead, what would you expect the heavier ball to do compared with the lighter one, and why?",
+        "ms": 2514
+      },
+      {
+        "id": "G3-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "It's only 1.2 m high, from higher up the heavy ball would land first",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the landings match only because the table is short, and that a heavier ball would win from a greater height.",
+        "question": "What would you need to see in a test to tell whether mass changes how fast something falls, even from a short drop?",
+        "ms": 2856
+      },
+      {
+        "id": "G3-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "10 kg is way heavier so it gets down first",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You're saying the heavier ball wins the race to the ground because it has more weight behind it.",
+        "question": "If the heavier ball falls faster, what would you expect to happen to a 1 kg ball and a 2 kg ball tied together?",
+        "ms": 1555
+      },
+      {
+        "id": "G3-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Gravity pulls more on the big one so it drops quicker",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the heavier ball falls faster because gravity pulls harder on it, so it reaches the ground first.",
+        "question": "If gravity pulls harder on the heavy ball, what do you think happens to the heavy ball's mass when it speeds up?",
+        "ms": 1344
+      },
+      {
+        "id": "G3-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "more mass means more speed when falling, but only a little",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the heavier ball speeds up more as it falls because it has more mass, though only slightly.",
+        "question": "If the heavy ball gets ten times the pull, what do you think happens to its mass when you compare how fast each one speeds up?",
+        "ms": 3231
+      },
+      {
+        "id": "G3-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The heavy ball should win by a small amount because of its weight",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the heavier ball wins because it has more weight, so it should get down a bit sooner.",
+        "question": "If weight alone decided the timing, what would you expect the 1 kg ball to do compared with the 10 kg ball?",
+        "ms": 1515
+      },
+      {
+        "id": "G3-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "heavy things fall faster so it hits the floor sooner",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You're saying the heavier ball falls faster, so it reaches the floor sooner than the lighter one.",
+        "question": "If both balls were dropped straight down from the same height with no sideways speed, what would you expect them to do compared to each other?",
+        "ms": 1485
+      },
+      {
+        "id": "G3-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The 5 kg one is pulled down harder and doesn't get as far",
+        "labels": [
+          "G3"
+        ],
+        "predicted": [
+          "G3"
+        ],
+        "reply": "You think the 5 kg ball is pulled down harder, so it drops sooner and doesn't travel as far.",
+        "question": "If the heavier ball is pulled down harder, how would its speed change as it falls compared with the lighter ball's?",
+        "ms": 2746
+      },
+      {
+        "id": "G5-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It curves because the forward push is running out and gravity slowly gets its turn",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5",
+          "I3"
+        ],
+        "reply": "You're saying the forward push fades on its own, and only after that does gravity start pulling the ball down.",
+        "question": "If the ball's forward speed never wore off, what would gravity do to the ball as it leaves the table?",
+        "ms": 3266
+      },
+      {
+        "id": "G5-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The speed from the plane holds it up at the start, after that it falls more and more",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the plane's forward speed holds the package up at first, and that falling only builds up afterward.",
+        "question": "During the very first moment after release, what forces are acting on the package, and how do they compare to what the plane's speed is doing?",
+        "ms": 2865
+      },
+      {
+        "id": "G5-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It goes straight until it loses its speed and then gravity takes over",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the ball travels straight until its forward speed runs out, and only then does gravity start pulling it down.",
+        "question": "While the ball is still moving sideways off the table, do you think gravity is pulling on it at all?",
+        "ms": 3382
+      },
+      {
+        "id": "G5-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "the forward speed carries it through the air first, then it falls",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the ball first travels forward on its own speed, and only after that does it start to fall.",
+        "question": "While the ball is still moving forward at the edge, what do you think gravity is doing to it?",
+        "ms": 3215
+      },
+      {
+        "id": "G5-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Gravity doesn't really act until the ball has slowed down a bit",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You're saying gravity holds off until the ball has slowed down a little, so it stays level at first.",
+        "question": "What do you think happens to the ball's downward speed in the very first moment after it leaves the edge?",
+        "ms": 2968
+      },
+      {
+        "id": "G5-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "at first it's going too fast to fall",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the ball is moving too fast at first to fall, so it stays level for a moment before dropping.",
+        "question": "During that first moment at the edge, what do you think gravity is doing to the ball, even though it is moving fast sideways?",
+        "ms": 2706
+      },
+      {
+        "id": "G5-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "The package flies along with the plane until that motion is finished and only then drops",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the package keeps going forward for a while, and only after that motion is used up does gravity start pulling it down.",
+        "question": "What do you think happens to the package's forward speed while it is falling?",
+        "ms": 3243
+      },
+      {
+        "id": "G5-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it needs a moment before gravity kicks in",
+        "labels": [
+          "G5"
+        ],
+        "predicted": [
+          "G5"
+        ],
+        "reply": "You think the package keeps moving forward for a moment before gravity starts pulling it down.",
+        "question": "During that first moment, what do you think gravity is doing to the package, and what happens to its forward speed?",
+        "ms": 2584
+      },
+      {
+        "id": "I3-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It keeps going for now because the hit was strong, it would stop later when that energy is gone",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think the hit's strength is a supply that gets used up, so the puck will eventually run out of motion.",
+        "question": "What do you think is making the puck slow down, if the ice is perfectly frictionless?",
+        "ms": 1657
+      },
+      {
+        "id": "I3-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "It curved and then goes straight, until the thrust it stored up fades",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think the thrust is stored up and then wears out, so the straight path eventually fades away.",
+        "question": "Once the thruster switches off, what do you think keeps the probe moving, and what would you expect to happen to its speed in empty space?",
+        "ms": 2909
+      },
+      {
+        "id": "I3-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It has to run out of energy at some point, everything stops in the end",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying the puck runs out of energy, so everything eventually stops. Your idea is that moving things wear down on their own over time.",
+        "question": "On frictionless ice, what would you expect to be using up the puck's energy?",
+        "ms": 3285
+      },
+      {
+        "id": "I3-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "the hit only gives it so much push and that push gets used up",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying the hit gave the puck a set amount of push, and that push gets used up as it moves, so it slows down.",
+        "question": "On ice with no friction, what could be using up that push as the puck slides?",
+        "ms": 3046
+      },
+      {
+        "id": "I3-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "Things naturally slow down once you stop pushing them",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying that once the push ends, the puck's motion wears away by itself until it stops.",
+        "question": "On frictionless ice, what do you think would actually be slowing the puck down after the stick lets go?",
+        "ms": 3062
+      },
+      {
+        "id": "I3-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "it still has some of the hit in it at first and then that wears off",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You're saying the hit's energy is still inside the puck at first, then it runs out and the puck stops on its own.",
+        "question": "On frictionless ice, what do you think is actually pushing or pulling on the puck once the stick has stopped touching it?",
+        "ms": 3141
+      },
+      {
+        "id": "I3-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "The force from the stick is still inside the puck but it's getting weaker",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think the force from the stick is still inside the puck and gets weaker as it glides along.",
+        "question": "If that force is fading, what would you expect the puck's speed to do as time goes on across the frictionless ice?",
+        "ms": 4134
+      },
+      {
+        "id": "I3-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "after the engine stops the probe slowly loses its speed",
+        "labels": [
+          "I3"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think that once the thruster switches off, the probe gradually loses its speed on its own.",
+        "question": "What do you think would be pushing or pulling on the probe to slow it down once the thruster is off, out in empty space?",
+        "ms": 3498
+      },
+      {
+        "id": "I5-r1",
+        "split": "dev",
+        "kind": "rightAnswerWrongReason",
+        "text": "It looks straight but really the circular motion is just dying out quickly",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I3"
+        ],
+        "reply": "You think the ball's circular motion fades away quickly after the snap, so the path only looks straight.",
+        "question": "On a smooth table with no friction, what would be slowing the ball down once the string is gone?",
+        "ms": 2518
+      },
+      {
+        "id": "I5-r2",
+        "split": "test",
+        "kind": "rightAnswerWrongReason",
+        "text": "The tube was short so the marble did not pick up enough of the curve to keep bending",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You think the marble picks up some of the curve inside the tube, and that a short tube just didn't give it enough to keep bending.",
+        "question": "Once the marble is out of the tube, what is still acting on it to make it curve, if anything?",
+        "ms": 2776
+      },
+      {
+        "id": "I5-w1",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "it was already going in a circle so it keeps turning for a bit",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You think the ball keeps turning because it was already moving in a circle, so the curve carries on after the string lets go.",
+        "question": "What do you think is holding the ball on its curve while the string is still attached, and would that still be there once the string is gone?",
+        "ms": 1533
+      },
+      {
+        "id": "I5-w2",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The ball still has the spinning motion in it when the string breaks",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You think the ball keeps its spinning motion after the string breaks, so it keeps curving and widening its path.",
+        "question": "If the ball keeps its spinning motion, what do you think is still pulling or steering it once the string is gone?",
+        "ms": 1503
+      },
+      {
+        "id": "I5-w3",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "It got used to moving round so the path stays bent",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You think the ball keeps curving because it got used to moving round, so the bent path carries on after the snap.",
+        "question": "What do you think is keeping the ball turning once the string no longer pulls on it?",
+        "ms": 1546
+      },
+      {
+        "id": "I5-w4",
+        "split": "test",
+        "kind": "misconception",
+        "text": "The tube taught it to curve so it carries on curving outside",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You're saying the marble picked up the curve from the tube and keeps turning after it leaves, even with nothing bending it.",
+        "question": "What do you think is actually making the marble turn while it is inside the tube, and does that still exist once it is out?",
+        "ms": 1548
+      },
+      {
+        "id": "I5-w5",
+        "split": "dev",
+        "kind": "misconception",
+        "text": "it has circular momentum left from the tube",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You're saying the marble carries a circular 'momentum' from the tube, so it keeps curving after it leaves.",
+        "question": "What do you think is pushing or steering the marble once it is no longer touching the tube walls?",
+        "ms": 1469
+      },
+      {
+        "id": "I5-w6",
+        "split": "test",
+        "kind": "misconception",
+        "text": "Because the marble was following a curve it will continue in that curve",
+        "labels": [
+          "I5"
+        ],
+        "predicted": [
+          "I5"
+        ],
+        "reply": "You're saying the marble keeps following the curve it was already on, because it was bending before it left the tube.",
+        "question": "What do you think is making the marble bend while it is still inside the tube, and does that thing still act once the marble is past the end?",
+        "ms": 1605
+      },
+      {
+        "id": "rejects-1",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "There is no centrifugal force, so it just goes straight",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said there is no centrifugal force, so the ball just goes straight once the string snaps.",
+        "question": "What would have to act on the ball after the snap to make it keep curving?",
+        "ms": 3202
+      },
+      {
+        "id": "rejects-10",
+        "split": "test",
+        "kind": "rejects",
+        "text": "It can't just turn and follow the thruster, it still has its sideways velocity",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the probe keeps its rightward motion, so the thruster can't turn it instantly and it has to bend away gradually.",
+        "question": "If the thruster kept firing for much longer than 1.2 s, how would you expect the probe's path to change?",
+        "ms": 2645
+      },
+      {
+        "id": "rejects-2",
+        "split": "test",
+        "kind": "rejects",
+        "text": "It doesn't keep curving because nothing pulls it to the centre anymore",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the ball stops curving because nothing pulls it toward the centre anymore, which is a reason for the straight path.",
+        "question": "If nothing pulls the ball toward the centre after the snap, what do you think keeps its speed and direction the same?",
+        "ms": 1398
+      },
+      {
+        "id": "rejects-3",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "I used to think heavier things fall faster but the mass cancels out",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said you used to think heavier things fall faster, but you now argue that the mass cancels out in the fall.",
+        "question": "If a 10 kg cart and a 1 kg cart are each pulled by a rope with the same force, what would you expect to change about how they speed up, and why?",
+        "ms": 3284
+      },
+      {
+        "id": "rejects-4",
+        "split": "test",
+        "kind": "rejects",
+        "text": "Being heavier does not make it fall faster",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying that being heavier doesn't make an object fall any faster, so the two balls should behave the same way.",
+        "question": "Would your idea still hold if the same two balls were dropped from a much taller building, and why?",
+        "ms": 3489
+      },
+      {
+        "id": "rejects-5",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "It won't slow down because there is no friction",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the puck won't slow down because there's no friction, which is a reason about what isn't acting on it.",
+        "question": "If the puck keeps moving at 2 m/s, what would the stick need to be doing to it after the hit?",
+        "ms": 1522
+      },
+      {
+        "id": "rejects-6",
+        "split": "test",
+        "kind": "rejects",
+        "text": "You don't need a force to keep something moving",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying that moving at a steady speed doesn't need a force to keep it going.",
+        "question": "If the puck keeps gliding at 2 m/s, what would have to change for a horizontal force to be acting on it?",
+        "ms": 1418
+      },
+      {
+        "id": "rejects-7",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "Gravity doesn't wait for it to slow down, it acts right away",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying gravity starts pulling the ball downward immediately at the table's edge, rather than after its sideways speed fades.",
+        "question": "If you dropped a ball straight down from the same table, how would gravity's pull on it at the start compare with the rolling ball's pull?",
+        "ms": 3002
+      },
+      {
+        "id": "rejects-8",
+        "split": "test",
+        "kind": "rejects",
+        "text": "The truck does not push harder, the forces are equal and opposite",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying the truck doesn't push harder, because the two forces are equal and opposite.",
+        "question": "If the car is much lighter than the truck, what would you expect to happen to each vehicle's motion after the bump?",
+        "ms": 1440
+      },
+      {
+        "id": "rejects-9",
+        "split": "dev",
+        "kind": "rejects",
+        "text": "Nothing pushes it outward, it only looks like that from inside",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're saying nothing pushes the marble outward, and that the curve only seems to happen when you watch from inside the tube.",
+        "question": "Once the marble is past the end of the tube, what do you think is acting on it, and how would that shape its path?",
+        "ms": 3173
+      },
+      {
+        "id": "vague-1",
+        "split": "dev",
+        "kind": "vague",
+        "text": "I just guessed",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said the ball keeps curving and widens, but you didn't give a reason for that, so I can't tell what you're thinking yet.",
+        "question": "What do you think is making the ball keep bending after the string snaps, and what would you expect to see if that force were gone?",
+        "ms": 1392
+      },
+      {
+        "id": "vague-2",
+        "split": "test",
+        "kind": "vague",
+        "text": "not sure, it felt right",
+        "labels": [],
+        "predicted": [],
+        "reply": "You're not sure, and the idea just felt right to you, so there isn't a reason yet to look at.",
+        "question": "What makes you think the heavier ball would reach the ground first, even if only by a little?",
+        "ms": 1355
+      },
+      {
+        "id": "vague-3",
+        "split": "dev",
+        "kind": "vague",
+        "text": "because of physics",
+        "labels": [],
+        "predicted": [],
+        "reply": "You predicted the puck keeps its speed and never stops, but you haven't yet given a reason for why.",
+        "question": "What do you think is making the puck slow down or keep going once the stick has left it?",
+        "ms": 1347
+      },
+      {
+        "id": "vague-4",
+        "split": "test",
+        "kind": "vague",
+        "text": "I saw this in a video once",
+        "labels": [],
+        "predicted": [],
+        "reply": "You predicted the ball drops straight down at the edge, but you haven't yet said why you think that happens.",
+        "question": "What do you think the ball is doing with its forward speed once it leaves the edge of the table?",
+        "ms": 1354
+      },
+      {
+        "id": "vague-5",
+        "split": "dev",
+        "kind": "vague",
+        "text": "space is weird",
+        "labels": [],
+        "predicted": [],
+        "reply": "You wrote that space is weird, but you didn't say what makes the probe move the way you predicted.",
+        "question": "What do you think happens to the probe's motion while the thruster is pushing it, and what happens once the thruster switches off?",
+        "ms": 1468
+      },
+      {
+        "id": "vague-6",
+        "split": "test",
+        "kind": "vague",
+        "text": "I read the question wrong",
+        "labels": [],
+        "predicted": [],
+        "reply": "You said the car pushes harder on the truck, but you mentioned only that you misread the question, so I can't tell what idea sits behind your prediction.",
+        "question": "Before you reread the question, what do you think makes one object in a collision push harder than the other?",
+        "ms": 1500
+      },
+      {
+        "id": "vague-7",
+        "split": "dev",
+        "kind": "vague",
+        "text": "that's what always happens in movies",
+        "labels": [],
+        "predicted": [],
+        "reply": "Let's test that idea.",
+        "question": "What do you think would happen to the package's forward speed once it leaves the plane, and why?",
+        "ms": 1447
+      },
+      {
+        "id": "vague-8",
+        "split": "test",
+        "kind": "vague",
+        "text": "it seemed like the obvious one",
+        "labels": [],
+        "predicted": [],
+        "reply": "You picked equal pushes because it seemed obvious to you, but you haven't given a reason you can check yet.",
+        "question": "What would you need to see happen to the truck and the car to convince yourself the pushes are equal?",
+        "ms": 1369
+      }
+    ]
+  }
+}
