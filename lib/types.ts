@@ -126,6 +126,8 @@ export interface Readout {
   unit: string;
   /** colour key on the stage */
   tone?: "real" | "force";
+  /** Gives away the answer when the forces are the question: shown as "?" until the run. */
+  secret?: boolean;
 }
 
 export interface LawNote {

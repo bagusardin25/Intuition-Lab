@@ -311,8 +311,8 @@ export function puckGlide(p: { v: number; mu: number }, Tmin = 0): Built {
 export function probe(p: { thrust: number; burn: number }, tOn: number, Tmin = 0): Built {
   const m = 500;
   const tOff = tOn + p.burn;
-  const events: EventSpec<{ on: boolean }>[] = [atTime("thrustOn", "thruster on", tOn, (_s, md) => (md.on = true), "probe")];
-  if (Number.isFinite(tOff)) events.push(atTime("thrustOff", "thruster off", tOff, (_s, md) => (md.on = false), "probe"));
+  const events: EventSpec<{ on: boolean }>[] = [atTime("thrustOn", "engine on", tOn, (_s, md) => (md.on = true), "probe")];
+  if (Number.isFinite(tOff)) events.push(atTime("thrustOff", "engine off", tOff, (_s, md) => (md.on = false), "probe"));
   const traj = run({
     bodies: [{ id: "probe", m, x: -4, y: -1.5, vx: 2, vy: 0 }],
     mode: { on: false },

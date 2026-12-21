@@ -295,7 +295,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, chil
             <div key={r.label} className="bg-stage px-3 py-2">
               <dt className="truncate font-mono text-[10px] uppercase tracking-[0.06em] text-stage-text">{r.label}</dt>
               <dd className={`font-mono text-[15px] tabular-nums ${r.tone === "force" ? "text-force" : "text-flash"}`}>
-                {secret && r.tone === "force" ? "?" : r.value}
+                {secret && r.secret ? "?" : r.value}
                 <span className="ml-1 text-[10px] text-stage-text">{r.unit}</span>
               </dd>
             </div>
@@ -325,7 +325,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, chil
             </Key>
           )}
           {item.strobe && <span>exposure every {item.strobe} s</span>}
-          {predShown && item.sim.plot.predictedNote && <span className="text-you">{item.sim.plot.predictedNote}</span>}
+          {predShown && choice !== item.correctOptionId && item.sim.plot.predictedNote && <span className="text-you">{item.sim.plot.predictedNote}</span>}
         </p>
       </div>
 
