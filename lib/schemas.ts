@@ -15,12 +15,22 @@ export const explainRequestSchema = z.object({
   topHypotheses: z.array(z.enum(CODES)).max(CODES.length),
 });
 
+export const replyRequestSchema = z.object({
+  itemId: z.string().min(1).max(40),
+  optionId: z.string().min(1).max(4),
+  explanation: z.string().trim().min(1).max(MAX_EXPLANATION),
+  question: z.string().trim().min(1).max(600),
+  answer: z.string().trim().min(1).max(MAX_EXPLANATION),
+});
+
 /** What the model must return. Ranges and lengths are enforced in code, because not every provider supports them here. */
 export const coachOutputSchema = z.object({
   tags: z.array(z.object({ code: z.enum(CODES), probability: z.number() })),
-  reasoning: z.enum(["correct", "incorrect", "unclear"]),
+  reasoning: z.enum(["correct", "incorrect", "overlooked", "unclear"]),
   reply: z.string(),
   question: z.string(),
 });
+
+export const closingOutputSchema = z.object({ reply: z.string() });
 
 export type CoachOutput = z.infer<typeof coachOutputSchema>;

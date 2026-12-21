@@ -213,6 +213,8 @@ export interface ExplainTag {
 export interface ExplainResult {
   tags: ExplainTag[];
   reasoningCorrect: boolean | null;
+  /** real physics, but it overlooks a condition the scenario states (friction on ice that has none) */
+  overlooked?: boolean;
   coachReply: string;
   followUp: string;
   source: "llm" | "fallback" | "mock";
@@ -226,6 +228,20 @@ export interface ExplainRequest {
   confidence: Confidence;
   explanation: string;
   topHypotheses: Code[];
+}
+
+export interface ReplyRequest {
+  itemId: string;
+  optionId: string;
+  explanation: string;
+  /** the coach's question and the student's answer to it */
+  question: string;
+  answer: string;
+}
+
+export interface ReplyResult {
+  reply: string;
+  source: "llm" | "fallback" | "mock";
 }
 
 export interface Response {
