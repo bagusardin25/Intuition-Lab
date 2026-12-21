@@ -70,14 +70,7 @@ Raw results: [profile](evidence/eval-report.json) · [coach](evidence/tagger-eva
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["Prediction<br>and confidence"] --> P["Intuition profile"]
-    B["One-sentence<br>reason"] --> C["AI coach"]
-    C -->|"the idea it shows"| P
-    C -->|"a question"| S["Student"]
-    P -->|"picks the next scenario"| A
-```
+Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. The profile then picks the scenario that will teach it the most about you.
 
 | Part | What it does | Code |
 |---|---|---|
