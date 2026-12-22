@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { IntuitionRow, StatusMark } from "@/components/profile/IntuitionRow";
+import { IntuitionRow, StatusMark, testNote } from "@/components/profile/IntuitionRow";
 import { Card } from "@/components/ui";
 import { ITEMS } from "@/lib/data/items";
 import { MISCONCEPTIONS, MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 import { timesTested } from "@/lib/engine";
-import { opened, statuses } from "@/lib/guess";
+import { opened, retests, statuses } from "@/lib/guess";
 import { answeredIds } from "@/lib/session-state";
 import { count } from "@/lib/text";
 import type { Session } from "@/lib/types";
@@ -13,6 +13,7 @@ import type { Session } from "@/lib/types";
 export function ProfileCard({ session }: { session: Session | null }) {
   const status = session && statuses(session);
   const codes = session ? opened(session).map((x) => x.code) : [];
+  const newTests = session ? retests(session) : {};
   return (
     <Card as="aside" aria-label="Your intuition profile" className="p-4">
       <div className="flex items-baseline justify-between gap-3">
@@ -23,7 +24,10 @@ export function ProfileCard({ session }: { session: Session | null }) {
         <ul className="mt-2 divide-y divide-line">
           {codes.map((c) => (
             <li key={c} className="flex min-h-10 items-center justify-between gap-3 text-sm font-semibold text-ink">
-              {MISCONCEPTIONS[c].name}
+              <span className="py-1">
+                {MISCONCEPTIONS[c].name}
+                <span className="block text-xs font-normal text-ink-2">{testNote(newTests[c], status[c])}</span>
+              </span>
               <StatusMark status={status[c]} tested={1} />
             </li>
           ))}
@@ -37,6 +41,7 @@ export function ProfileCard({ session }: { session: Session | null }) {
 /** The whole profile, once the lab is over. */
 export function ProfileRail({ session }: { session: Session }) {
   const status = statuses(session);
+  const newTests = retests(session);
   const tested = timesTested(ITEMS, answeredIds(session));
   return (
     <Card as="aside" aria-label="Your intuition profile" className="p-4">
@@ -47,7 +52,14 @@ export function ProfileRail({ session }: { session: Session }) {
       <ul className="mt-1 divide-y divide-line">
         {MISCONCEPTION_LIST.map((mc) => (
           <li key={mc.code}>
-            <IntuitionRow mc={mc} p={session.profile.marginals[mc.code]} status={status[mc.code]} tested={tested[mc.code]} compact />
+            <IntuitionRow
+              mc={mc}
+              p={session.profile.marginals[mc.code]}
+              status={status[mc.code]}
+              tested={tested[mc.code]}
+              note={testNote(newTests[mc.code], status[mc.code])}
+              compact
+            />
           </li>
         ))}
       </ul>

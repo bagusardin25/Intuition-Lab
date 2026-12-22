@@ -1,6 +1,6 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fallbackExplain, tagExplanation } from "@/lib/coach/fallback";
+import { fallbackClosing, fallbackExplain, tagExplanation } from "@/lib/coach/fallback";
 import { createCache, createRateLimiter } from "@/lib/coach/guard";
 import { coachClose, coachExplain, leaksAnswer } from "@/lib/coach/llm";
 import { closingPrompt, coachPrompt } from "@/lib/coach/prompt";
@@ -124,6 +124,11 @@ describe("the coach's last word", () => {
     for (const coach of [failing, answering(JSON.stringify({ reply: "a".repeat(400) })), answering(JSON.stringify({ reply: " " })), null]) {
       expect((await coachClose(reply, coach)).source).toBe("fallback");
     }
+  });
+
+  it("does not call the explanation the next thing to open: a challenge and a new test may come first", () => {
+    expect(fallbackClosing().reply).toMatch(/explanation/);
+    expect(fallbackClosing().reply).not.toMatch(/\b(now|next|open)\b/i);
   });
 
   it("quotes everything the student wrote", () => {

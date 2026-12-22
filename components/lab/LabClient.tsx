@@ -27,8 +27,7 @@ export function LabClient() {
   const [ran, setRan] = useState<string | null>(null);
 
   const { session } = lab;
-  const response = session?.responses.find((r) => r.itemId === session.open);
-  const activeId = response ? response.itemId : lab.nextItemId;
+  const { itemId: activeId, response } = lab.onScreen;
   const draft = saved && saved.itemId === activeId ? saved.draft : EMPTY_DRAFT;
   const view = viewOf(response, draft);
   const item = useMemo(() => (hydrated && activeId ? presentItem(getItem(activeId), orderSeed) : null), [hydrated, activeId, orderSeed]);
@@ -52,7 +51,7 @@ export function LabClient() {
     }).then((result) => explained(session.id, item.id, result));
   }, [session, item, response, explained]);
 
-  // Every step is a screen of its own: start at its top, with the focus on it. The explanation opens under the result.
+  // Every step is a screen of its own: start at its top, with the focus on it. The lesson and the explanation open under the result.
   const screen = !hydrated ? null : lab.ready ? "ready" : `${activeId}:${view}`;
   const shown = useRef(screen);
   useEffect(() => {
@@ -62,7 +61,7 @@ export function LabClient() {
     if (first) return;
     const now = document.getElementById("now");
     now?.focus({ preventScroll: true });
-    if (view === "explained") now?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+    if (view === "lesson" || view === "explained") now?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     else window.scrollTo(0, 0);
   }, [screen, view, reduced]);
 
@@ -106,7 +105,9 @@ export function LabClient() {
       onDraft={(change) => setSaved({ itemId: item.id, draft: { ...draft, ...change } })}
       onLock={(reason) => draft.choice && draft.confidence && lab.predict(item.id, draft.choice, draft.confidence, reason)}
       onRan={() => setRan(item.id)}
-      onStep={(step) => lab.goTo(item.id, step)}
+      // the result belongs to what is on screen, every later step to the scenario, also when its new test is on screen
+      onStep={(step) => lab.goTo(step === "reveal" ? item.id : (session?.open ?? item.id), step)}
+      onTried={lab.tried}
       onAnswer={async (answer) => {
         if (!session || !response?.explain || !response.explanation) return;
         const { reply } = await closeWith({

@@ -27,6 +27,8 @@ interface Props {
   /** the numbers and the graph are open: kept by the parent, because the stage starts over in every phase */
   numbersOpen: boolean;
   onNumbers: (open: boolean) => void;
+  /** Try to make an idea come true: only this slider, always open. Every value it rests on is a try, shown at `at` or at its end. */
+  challenge?: { key: string; at?: number; onTried: (value: number) => void };
   /** the step's own panel */
   children: React.ReactNode;
 }
@@ -40,7 +42,7 @@ const SPEEDS = [0.25, 0.5, 1] as const;
  * It renders grid items for the lab's grid, not a box of its own. On a wide screen the plate is on the left and the
  * step's panel on the right. On a phone they follow each other: first what the step is about.
  */
-export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wideOnly, numbersOpen, onNumbers, children }: Props) {
+export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wideOnly, numbersOpen, onNumbers, challenge, children }: Props) {
   const reduced = usePrefersReducedMotion();
   const [params, setParams] = useState<Params>(item.sim.params);
   const built = useMemo(() => buildWith(item, params), [item, params]);
@@ -48,7 +50,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
   const tD = built.tDecision;
   const T = built.traj.T;
 
-  const initialT = phase === "predict" ? (reduced ? tD : 0) : phase === "run" ? (reduced ? T : tD) : T;
+  const initialT = phase === "predict" ? (reduced ? tD : 0) : phase === "run" ? (reduced ? T : tD) : (challenge?.at ?? T);
   const [t, setT] = useState(initialT);
   const tRef = useRef(initialT);
   const [playing, setPlaying] = useState(!reduced && phase !== "reveal");
@@ -77,6 +79,14 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
   useEffect(() => {
     if (phase === "run" && reduced) finishRun();
   }, [phase, reduced, finishRun]);
+
+  const onTried = challenge?.onTried;
+  const value = challenge && exploring ? (params[challenge.key] as number) : null;
+  useEffect(() => {
+    if (value === null || !onTried) return;
+    const rested = setTimeout(() => onTried(value), 500);
+    return () => clearTimeout(rested);
+  }, [value, onTried]);
 
   const slow = useMemo(() => item.sim.slow?.(built) ?? [], [item, built]);
   const rateAt = useCallback((tt: number) => slow.find((w) => tt >= w.t0 && tt <= w.t1)?.rate ?? 1, [slow]);
@@ -109,7 +119,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
   const tc = Math.min(t, T);
   const over = phase === "run" && tc >= T - 1e-6; // the finished run shows both ends, like the reveal
   const mode: DrawMode =
-    phase === "predict" ? (tc < tD - 1e-6 ? "setup" : "decide") : phase === "run" && !over ? "run" : exploring ? "explore" : "reveal";
+    phase === "predict" ? (tc < tD - 1e-6 ? "setup" : "decide") : phase === "run" && !over ? "run" : exploring || challenge ? "explore" : "reveal";
   const rate = rateAt(tc);
   const rateLabel = rate < 1 ? `SLOW MOTION ×${rate}` : item.timeScale < 1 ? `PLAYBACK ×${item.timeScale}` : null;
 
@@ -161,11 +171,40 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
   const setParam = (k: string, v: number | boolean) => {
     setParams((p) => ({ ...p, [k]: v }));
     setPlaying(false);
-    setTime(Number.POSITIVE_INFINITY); // show the whole new run at once; press play to watch it
+    setTime(challenge?.at ?? Number.POSITIVE_INFINITY); // show the whole new run at once; press play to watch it
   };
+  const controls = challenge ? item.sim.controls.filter((c) => c.key === challenge.key) : item.sim.controls;
+  const settings = controls.map((c) =>
+    c.kind === "toggle" ? (
+      <label key={c.key} className="flex cursor-pointer items-center justify-between gap-3 text-sm text-flash">
+        <span>{c.label}</span>
+        <input type="checkbox" checked={params[c.key] === true} onChange={(e) => setParam(c.key, e.target.checked)} className="size-4 accent-flash" />
+      </label>
+    ) : (
+      <label key={c.key} className="block text-sm text-flash">
+        <span className="flex items-baseline justify-between gap-3">
+          <span>{c.label}</span>
+          <span className="font-mono text-[12px] tabular-nums">
+            {fmt(params[c.key] as number, decimals(c.step))}
+            {c.unit ? ` ${c.unit}` : ""}
+          </span>
+        </span>
+        <input
+          type="range"
+          min={c.min}
+          max={c.max}
+          step={c.step}
+          value={params[c.key] as number}
+          aria-valuetext={`${fmt(params[c.key] as number, decimals(c.step))} ${c.unit ?? ""}`.trim()}
+          onChange={(e) => setParam(c.key, Number(e.target.value))}
+          className="stage-range mt-1 w-full"
+        />
+      </label>
+    ),
+  );
   const place = `min-w-0 self-start lg:col-start-1 ${wideOnly ? "max-lg:hidden" : ""}`;
   const plate = (
-    <div className={`overflow-hidden rounded-card border-2 border-ink bg-stage text-stage-text lg:row-start-1 lg:mt-0 ${phase === "reveal" ? "mt-5" : ""} ${place}`}>
+    <div className={`overflow-hidden rounded-card border-2 border-ink bg-stage text-stage-text lg:row-start-1 lg:mt-0 ${phase === "reveal" && !challenge ? "mt-5" : ""} ${place}`}>
       {/* plate: the box has its final height before the canvas is measured, so nothing jumps between phases */}
       <div ref={stageRef} className="aspect-[1.6] max-h-[430px] w-full">
         <canvas
@@ -189,6 +228,9 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
           )}
         </div>
       )}
+
+      {/* the one slider of a challenge: right under the plate, so that a small screen shows both */}
+      {challenge && <div className="border-t border-stage-line px-3 pb-1 pt-3">{settings}</div>}
 
       {/* transport */}
       {phase === "reveal" && (
@@ -239,15 +281,17 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
               </span>
             </label>
           )}
-          <button
-            type="button"
-            onClick={() => setExploreOpen((v) => !v)}
-            aria-expanded={exploreOpen}
-            aria-controls={`explore-${item.id}`}
-            className={`stage-btn ml-auto sm:ml-0 ${exploreOpen ? "border-flash text-flash" : ""}`}
-          >
-            Explore <ChevronDown className={`size-4 max-sm:hidden ${exploreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-          </button>
+          {!challenge && (
+            <button
+              type="button"
+              onClick={() => setExploreOpen((v) => !v)}
+              aria-expanded={exploreOpen}
+              aria-controls={`explore-${item.id}`}
+              className={`stage-btn ml-auto sm:ml-0 ${exploreOpen ? "border-flash text-flash" : ""}`}
+            >
+              Explore <ChevronDown className={`size-4 max-sm:hidden ${exploreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 
@@ -270,35 +314,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
               </button>
             )}
           </div>
-          <div className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {item.sim.controls.map((c) =>
-              c.kind === "toggle" ? (
-                <label key={c.key} className="flex cursor-pointer items-center justify-between gap-3 text-sm text-flash">
-                  <span>{c.label}</span>
-                  <input type="checkbox" checked={params[c.key] === true} onChange={(e) => setParam(c.key, e.target.checked)} className="size-4 accent-flash" />
-                </label>
-              ) : (
-                <label key={c.key} className="block text-sm text-flash">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span>{c.label}</span>
-                    <span className="font-mono text-[12px] tabular-nums">
-                      {fmt(params[c.key] as number, decimals(c.step))}
-                      {c.unit ? ` ${c.unit}` : ""}
-                    </span>
-                  </span>
-                  <input
-                    type="range"
-                    min={c.min}
-                    max={c.max}
-                    step={c.step}
-                    value={params[c.key] as number}
-                    onChange={(e) => setParam(c.key, Number(e.target.value))}
-                    className="stage-range mt-1 w-full"
-                  />
-                </label>
-              ),
-            )}
-          </div>
+          <div className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">{settings}</div>
           <p className="mt-2 text-[13px] text-stage-text">The whole new run is drawn at once. Press Play to watch it. Your prediction is hidden while you explore.</p>
         </div>
       )}
@@ -335,9 +351,11 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
         </div>
         <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-stage-line px-3 py-2 font-mono text-[11px] text-stage-text">
           <Key color="var(--color-flash)">what really happens</Key>
-          <Key color="var(--color-you)" dashed>
-            your prediction
-          </Key>
+          {!challenge && (
+            <Key color="var(--color-you)" dashed>
+              your prediction
+            </Key>
+          )}
           <Key color="var(--color-force)" arrow>
             force
           </Key>
@@ -376,7 +394,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, wide
   );
 
   // The order of a phone, and of a screen reader: while predicting and watching the plate comes first, afterwards the result.
-  return phase === "reveal" ? (
+  return phase === "reveal" && !challenge ? (
     <>
       {children}
       {lawCard}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { statuses } from "@/lib/guess";
 import * as state from "@/lib/session-state";
-import type { ExplainResult, Session } from "@/lib/types";
+import type { ExplainResult, Marginals, Session } from "@/lib/types";
 
 const heard: ExplainResult = { tags: [{ code: "CF", p: 0.9 }], reasoningCorrect: false, coachReply: "r", followUp: "q?", source: "llm" };
 /** What a reload does: the session goes through storage and back. */
@@ -123,5 +124,93 @@ describe("a guess sealed before the next scenario", () => {
     const once = state.leave(reasoned(two));
     expect(once.slips).toHaveLength(1);
     expect(state.leave(once).slips).toEqual(once.slips);
+  });
+});
+
+describe("after a guess that came true", () => {
+  const sound: ExplainResult = { ...heard, tags: [], reasoningCorrect: true };
+  const step = (s: Session, to: Parameters<typeof state.goTo>[2], itemId = s.open!) => state.goTo(s, itemId, to);
+  /** "Keeps curving" twice. The lab had guessed the second one, and its result is on screen. */
+  const caught = () => {
+    const one = state.leave(state.predict(state.newSession("s"), "brokenString", "B", 3));
+    return step(state.predict(one, "curvedTube", "B", 3), "reveal");
+  };
+  const testing = () => step(step(caught(), "lesson"), "retest");
+
+  it("a reload comes back to the challenge, the lesson and every step of the new test", () => {
+    const at = (s: Session) => [state.onScreen(reload(s)).itemId, state.onScreen(reload(s)).response?.step];
+    let s = caught();
+    expect(at(s)).toEqual(["curvedTube", "reveal"]);
+    s = step(s, "challenge");
+    expect(at(s)).toEqual(["curvedTube", "challenge"]);
+    s = step(state.tried(s, 2), "lesson");
+    expect(at(s)).toEqual(["curvedTube", "lesson"]);
+    expect(reload(s).responses[1].tried).toEqual([2]);
+    s = step(s, "retest");
+    expect(at(s)).toEqual(["fasterSpin", undefined]); // not answered yet
+    s = state.predict(s, "fasterSpin", "A", 2, "nothing pulls on it");
+    expect(at(s)).toEqual(["fasterSpin", "watch"]);
+    s = step(state.explained(s, "fasterSpin", sound), "reveal", "fasterSpin");
+    s = state.answered(s, "fasterSpin", "it goes slower", "Right.");
+    expect(at(s)).toEqual(["fasterSpin", "reveal"]);
+    expect(state.onScreen(reload(s)).response).toMatchObject({ explain: sound, answer: "it goes slower", closing: "Right." });
+    s = step(s, "explained");
+    expect(at(s)).toEqual(["curvedTube", "explained"]);
+    expect(statuses(reload(s)).I5).toBe("cleared");
+    expect(state.leave(s).open).toBeNull();
+  });
+
+  it("counts each slider value once, and only for a challenge that was opened", () => {
+    const s = [2, 3, 2, 3.5].reduce(state.tried, step(caught(), "challenge"));
+    expect(s.responses[1].tried).toEqual([2, 3, 3.5]);
+    expect(state.tried(caught(), 2).responses[1].tried).toBeUndefined();
+  });
+
+  it("the new test moves no percentage, is no prediction, and does not change what comes next", () => {
+    const before = testing();
+    const answers: [string, ExplainResult][] = [["A", sound], ["B", { ...heard, tags: [{ code: "I5", p: 0.9 }] }], ["C", heard]];
+    for (const [optionId, coach] of answers) {
+      const after = state.explained(state.predict(before, "fasterSpin", optionId, 3, "because"), "fasterSpin", coach);
+      expect(after.profile).toBe(before.profile);
+      expect(after.responses).toHaveLength(2);
+      expect(after.slips).toBe(before.slips);
+      expect(state.answeredIds(after)).toEqual(state.answeredIds(before));
+      expect(state.nextItemId(state.leave(after))).toBe(state.nextItemId(state.leave(before)));
+    }
+  });
+
+  it("the new test is locked, and read by the coach, once", () => {
+    const locked = state.predict(testing(), "fasterSpin", "A", 3, "because");
+    expect(state.predict(locked, "fasterSpin", "B", 3)).toBe(locked);
+    const read = state.explained(locked, "fasterSpin", sound);
+    expect(state.explained(read, "fasterSpin", heard)).toBe(read);
+    const left = state.leave(locked);
+    expect(state.explained(left, "fasterSpin", sound)).toBe(left);
+  });
+
+  it("a new test needs a scenario it belongs to", () => {
+    const s = start();
+    expect(state.predict(state.leave(s), "fasterSpin", "A", 3).responses).toHaveLength(1);
+    expect(state.explained(s, "fasterSpin", sound)).toBe(s);
+  });
+
+  it("a scenario that ran in a challenge is not asked any more, and the lab still ends", () => {
+    // "Falls straight down" from the plane is what "force keeps it moving" says. Its challenge runs the puck and its forces.
+    const plane = (): Session => {
+      const sealed: Session = { ...state.newSession("s"), slips: [{ itemId: "planeDrop", code: "AF2", kind: "A", optionIds: ["B"], p: 0.7, chance: 0.3, sealedAt: 0 }] };
+      return step(state.predict(sealed, "planeDrop", "B", 3), "reveal");
+    };
+    const low: Marginals = { I3: 0.05, I5: 0.05, CF: 0.05, G3: 0.05, G5: 0.05, AF2: 0.05, CI: 0.05, AR1: 0.05 };
+    const suspicious = (s: Session): Session => {
+      const two = state.leave(state.predict(state.leave(s), "icePuck", "A", 3));
+      return { ...two, slips: s.slips, profile: { ...two.profile, marginals: { ...low, I3: 0.9 } } };
+    };
+    expect(state.nextItemId(suspicious(step(plane(), "explained")))).toBe("puckForces"); // skipped: nothing was shown
+    expect(state.nextItemId(suspicious(step(step(plane(), "challenge"), "explained")))).toBe("spaceProbe");
+
+    let s = state.leave(step(step(plane(), "challenge"), "explained"));
+    while (!state.atCheckpoint(s)) s = state.leave(state.predict(s, state.nextItemId(s)!, "B", 2));
+    expect(s.responses).toHaveLength(8);
+    expect(state.answeredIds(s)).not.toContain("puckForces");
   });
 });

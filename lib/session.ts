@@ -90,6 +90,7 @@ const actions = {
   explained: (id: string, itemId: string, result: ExplainResult) => change((s) => state.explained(s, itemId, result), id),
   answered: (id: string, itemId: string, answer: string, closing: string) => change((s) => state.answered(s, itemId, answer, closing), id),
   goTo: (itemId: string, step: Step) => change((s) => state.goTo(s, itemId, step)),
+  tried: (value: number) => change((s) => state.tried(s, value)),
   next: () => change(state.leave),
   finish: () => change(state.finish),
 };
@@ -101,7 +102,7 @@ export function useLabSession() {
     return {
       session,
       count,
-      nextItemId: state.nextItemId(session),
+      onScreen: state.onScreen(session),
       checkpoint: state.atCheckpoint(session),
       ready: state.isReady(session),
       ...actions,

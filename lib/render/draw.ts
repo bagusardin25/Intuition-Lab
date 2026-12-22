@@ -183,17 +183,20 @@ function take(spots: Box[]): Box {
   return best;
 }
 
-/** A label at (x, y), or as near above or below as there is room. `dir` is the side it tries first: 1 = below. */
-function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, size = 10, align: CanvasTextAlign = "left", dir: 1 | -1 = 1) {
+/** A label at (x, y) or (orX, y), or as near above or below as there is room. `dir` is the side it tries first: 1 = below. */
+function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, size = 10, align: CanvasTextAlign = "left", dir: 1 | -1 = 1, orX = x) {
   ctx.font = `500 ${size}px ${FONT_MONO}`;
   const w = ctx.measureText(s).width;
-  const x0 = clamp(align === "left" ? x : align === "right" ? x - w : x - w / 2, 6, plateW - 6 - w);
   const half = size / 2 + 1;
-  const spots = Array.from({ length: 31 }, (_, k): Box => {
-    const mid = clamp(y + dir * 4 * (k % 2 ? (k + 1) / 2 : -k / 2), half, plateH - half);
-    return [x0 - 2, mid - half, x0 + w + 2, mid + half];
-  });
-  text(ctx, s, x0, take(spots)[1] + half, color, size);
+  const spots = Array.from({ length: 31 }, (_, k) => y + dir * 4 * (k % 2 ? (k + 1) / 2 : -k / 2)).flatMap((at) =>
+    [x, orX].map((side): Box => {
+      const x0 = clamp(align === "left" ? side : align === "right" ? side - w : side - w / 2, 6, plateW - 6 - w);
+      const mid = clamp(at, half, plateH - half);
+      return [x0 - 2, mid - half, x0 + w + 2, mid + half];
+    }),
+  );
+  const [x0, y0] = take(spots);
+  text(ctx, s, x0 + 2, y0 + half, color, size);
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -240,6 +243,7 @@ function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number
 
 function groundLine(ctx: CanvasRenderingContext2D, tx: Tx, W: number) {
   const y = tx.sy(0);
+  placed.push([0, y - 1, W, y + 9]);
   ctx.strokeStyle = P.line2;
   ctx.lineWidth = 1.25;
   ctx.beginPath();
@@ -426,7 +430,8 @@ function metreStick(ctx: CanvasRenderingContext2D, tx: Tx, W: number, H: number)
 
 type Style = "real" | "ghost" | "exposure" | "ghostExposure";
 
-function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: Style, alpha = 1) {
+/** `beside`: the name of a ball stands beside it, not above it. */
+function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: Style, alpha = 1, beside = false) {
   const x = tx.sx(b.x);
   const y = tx.sy(b.y);
   const isGhost = style === "ghost" || style === "ghostExposure";
@@ -462,7 +467,8 @@ function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: St
       }
       if (b.label && style === "real") {
         ctx.shadowBlur = 0;
-        label(ctx, b.label, x, y - r - 11, isGhost ? P.you : P.text2, 10, "center", -1);
+        if (beside) label(ctx, b.label, x + r + 6, y, P.text2, 10, "left", -1);
+        else label(ctx, b.label, x, y - r - 11, P.text2, 10, "center", -1);
       }
       break;
     }
@@ -795,7 +801,7 @@ const PINNED = new Set(["snap", "exit", "leave", "land", "release", "thrustOn", 
 
 function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built, t: number) {
   const seen = new Set<string>();
-  const labelled: { kind: string; t: number; x: number; y: number; r: number; label: string; both: boolean }[] = [];
+  const labelled: { kind: string; t: number; x: number; y: number; beside: number; label: string; both?: number }[] = [];
   for (const e of b.traj.events) {
     if (e.t > t + 1e-9 || e.x === undefined || e.y === undefined) continue;
     const dt = t - e.t;
@@ -821,16 +827,17 @@ function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built,
     ctx.fillStyle = P.text2;
     ctx.fillRect(x - 3.5, y - 0.5, 7, 1);
     ctx.fillRect(x - 0.5, y - 3.5, 1, 7);
-    // a second body doing the same thing at the same instant (e.g. both balls land) shares one label
+    const beside = x + Math.max(8, (b.shapes[e.body ?? ""]?.r ?? 0) * tx.s + 6);
+    // a second body doing the same thing at the same instant (e.g. both balls land) shares one label, beside either of them
     const twin = labelled.find((l) => l.kind === e.kind && Math.abs(l.t - e.t) < 5e-4 && Math.hypot(l.x - x, l.y - y) < 220);
-    if (twin) twin.both = true;
-    else labelled.push({ kind: e.kind, t: e.t, x, y, r: (b.shapes[e.body ?? ""]?.r ?? 0) * tx.s, label: e.label, both: false });
+    if (twin) twin.both = beside;
+    else labelled.push({ kind: e.kind, t: e.t, x, y, beside, label: e.label });
   }
   for (const l of labelled) {
     const s = l.both ? `both ${l.kind === "land" ? "land together" : l.label.replace(/s\b/, "")}` : l.label; // "both leave the table"
     // a landing is labelled with the fall time, the number the explanation uses (the clock also counts the run-up)
     const when = l.kind === "land" ? `fell for ${(l.t - b.tDecision).toFixed(2)} s` : `${l.t.toFixed(2)} s`;
-    label(ctx, onPhone() && (l.both || l.kind !== "land") ? s : `${s} · ${when}`, l.x + Math.max(8, l.r + 6), l.y + 12, P.text, 9.5);
+    label(ctx, onPhone() && (l.both || l.kind !== "land") ? s : `${s} · ${when}`, l.beside, l.y + 12, P.text, 9.5, "left", 1, l.both);
   }
 }
 
@@ -856,7 +863,7 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
   const hovered = exploring ? undefined : opById(item, o.hoverId);
   const showGhost = !!selected && (mode === "run" || (mode === "reveal" && o.showPrediction !== false));
   const traced = item.traced;
-  const unitKN = item.id === "cartCrash";
+  const unitKN = item.scenario === "cartCrash";
   const hideForces = !!item.sim.forcesAreTheQuestion && (mode === "setup" || mode === "decide");
   const rate = onPhone() ? null : o.rateLabel;
 
@@ -968,7 +975,8 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
   // ---- real bodies
   const fr = sampleAt(b.traj, t);
   const bodies = bodiesOfRun(b, t);
-  for (const bb of bodies) drawBody(ctx, tx, bb, "real");
+  const [first, last] = [sampleAt(b.traj, 0).b, sampleAt(b.traj, T).b];
+  for (const bb of bodies) drawBody(ctx, tx, bb, "real", 1, first[bb.id].x === last[bb.id].x); // above a ball that falls straight down are its own marks
 
   // ---- vectors
   if (!hideForces) forceVectors(ctx, tx, fr, info, W, H, bodies);
@@ -1016,7 +1024,7 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
   const view = item.view === "top" ? "TOP VIEW" : "SIDE VIEW";
   text(ctx, rate ? `${view} · ${rate}` : view, 16, 18, rate ? P.text2 : P.text, 10, "left", 600);
   text(ctx, `t = ${t.toFixed(2)} s`, W - 16, 18, P.text2, 11, "right", 600);
-  if (exploring) text(ctx, "EXPLORE · real physics, your settings", 16, 34, P.text, 9.5);
+  if (exploring && !rg) text(ctx, onPhone() ? "EXPLORE · your settings" : "EXPLORE · real physics, your settings", 16, 34, P.text, 9.5);
 }
 
 function peakTime(b: Built): number {

@@ -92,9 +92,8 @@
   @apply inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-control border-2 border-stage-line px-3 text-[13px] font-semibold text-stage-text transition-colors hover:border-stage-text hover:text-flash lg:h-9;
 }
 @utility stage-range {
+  @apply h-11 cursor-pointer lg:h-7;
   accent-color: var(--color-flash);
-  height: 1.75rem;
-  cursor: pointer;
 }
 
 @layer components {

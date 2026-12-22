@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { nextGuess, opened, statuses, verdict, type Status, type Verdict } from "@/lib/guess";
+import { getItem } from "@/lib/data/items";
+import { newTest, nextGuess, opened, retestResult, retests, statuses, verdict, type Retest, type Status, type Verdict } from "@/lib/guess";
 import * as state from "@/lib/session-state";
-import type { Code, Confidence, ExplainResult, Marginals, Response, Session, Slip } from "@/lib/types";
+import { CODES, type Code, type Confidence, type ExplainResult, type Marginals, type Response, type Session, type Slip } from "@/lib/types";
 
 /** What the coach makes of a reason. */
 const reading = (change: Partial<ExplainResult>): ExplainResult => ({ tags: [], reasoningCorrect: null, coachReply: "r", followUp: "q?", source: "llm", ...change });
@@ -116,6 +117,95 @@ describe("statuses", () => {
     s = play(s, "puckForces", "B", null);
     expect(statuses(s).I3).toBe("confirmed");
     expect(statuses(play(s, "spaceProbe", "A", sound)).I3).toBe("confirmed");
+  });
+});
+
+/** The lab guessed this intuition here, and the pick shows it. The result is on screen. */
+function caught(s: Session, itemId: string, code: Code): Session {
+  const optionIds = getItem(itemId).options.filter((o) => o.signature.includes(code)).map((o) => o.id);
+  const sealed: Session = { ...s, slips: [...s.slips, { itemId, code, kind: "A", optionIds, p: 0.7, chance: 0.5, sealedAt: 0 }] };
+  return state.goTo(state.predict(sealed, itemId, optionIds[0], 3), itemId, "reveal");
+}
+
+/** The new test, answered up to its result. */
+function test(s: Session, itemId: string, optionId: string, reason: ExplainResult | null): Session {
+  const locked = state.predict(state.goTo(s, s.open!, "retest"), itemId, optionId, 3, reason ? "because" : undefined);
+  return state.goTo(reason ? state.explained(locked, itemId, reason) : locked, itemId, "reveal");
+}
+
+const result = (s: Session) => retestResult(s, s.responses.at(-1)!);
+
+describe("the new test after a guess that came true", () => {
+  const curves = () => caught(play(fresh(), "brokenString", "B", null), "curvedTube", "I5");
+
+  const cases: [string, string, ExplainResult | null, Retest, Status][] = [
+    ["a right pick with a right reason", "A", sound, "passed", "cleared"],
+    ["a right pick, reason skipped", "A", null, "not decided", "confirmed"],
+    ["a right pick with a reason the coach cannot judge", "A", reading({}), "not decided", "confirmed"],
+    ["a right pick with a reason only the offline coach read", "A", { ...sound, source: "fallback" }, "not decided", "confirmed"],
+    ["a right pick with the same wrong reason", "A", wrong("I5"), "still there", "confirmed"],
+    ["a right pick with another wrong reason", "A", reading({ reasoningCorrect: false }), "still there", "confirmed"],
+    ["a right pick with a reason judged right, but the idea is still in it", "A", { ...wrong("I5"), reasoningCorrect: true }, "still there", "confirmed"],
+    ["the same idea in the pick", "B", null, "still there", "confirmed"],
+    ["another wrong pick", "C", null, "still there", "confirmed"],
+    ["a wrong pick, although the reason is right", "B", sound, "still there", "confirmed"],
+  ];
+  it.each(cases)("%s", (_, optionId, reason, expected, status) => {
+    const s = test(curves(), "fasterSpin", optionId, reason);
+    expect(result(s)).toBe(expected);
+    expect(statuses(s).I5).toBe(status);
+    expect(retests(s)).toEqual({ I5: expected });
+  });
+
+  it("is there for every intuition", () => {
+    const from: Record<Code, string> = { I3: "puckForces", I5: "curvedTube", CF: "curvedTube", G3: "rollRace", G5: "planeDrop", AF2: "planeDrop", CI: "probeBurn", AR1: "cartPush" };
+    const tests: Record<Code, string> = { I3: "harderHit", I5: "fasterSpin", CF: "fasterSpin", G3: "wallDrop", G5: "lowStep", AF2: "harderHit", CI: "shortBurst", AR1: "heavyCar" };
+    for (const code of CODES) {
+      const s = caught(fresh(), from[code], code);
+      expect(newTest(s, code)?.id, code).toBe(tests[code]);
+      expect(statuses(test(s, tests[code], "A", sound))[code], code).toBe("cleared");
+    }
+  });
+
+  it("is not there twice in one session: the second intuition of that family is not retested", () => {
+    const one = state.leave(test(caught(fresh(), "puckForces", "I3"), "harderHit", "A", sound));
+    const two = caught(one, "planeDrop", "AF2");
+    expect(newTest(two, "AF2")).toBeNull();
+    expect(result(two)).toBe("not retested");
+    expect(statuses(two)).toMatchObject({ I3: "cleared", AF2: "confirmed" });
+    expect(retests(two)).toEqual({ I3: "passed", AF2: "not retested" });
+  });
+
+  it("says nothing before its result is out, and nothing when it is skipped", () => {
+    const watching = state.predict(state.goTo(curves(), "curvedTube", "retest"), "fasterSpin", "A", 3);
+    const skipped = state.leave(state.goTo(curves(), "curvedTube", "explained"));
+    for (const s of [watching, skipped]) {
+      expect(result(s)).toBeNull();
+      expect(retests(s)).toEqual({});
+      expect(statuses(s).I5).toBe("confirmed");
+    }
+  });
+
+  it("is not there without a guess that came true", () => {
+    expect(result(play(fresh(), "brokenString", "B", null))).toBeNull();
+    expect(result(play(play(fresh(), "brokenString", "B", null), "curvedTube", "A", null))).toBeNull(); // missed
+  });
+
+  it("clears only until the idea shows up again, and then only another new test could", () => {
+    const cleared = state.leave(test(curves(), "fasterSpin", "A", sound));
+    const back = play(cleared, "dropRace", "A", wrong("I5"));
+    expect(statuses(back).I5).toBe("confirmed");
+    expect(statuses(play(cleared, "dropRace", "A", null)).I5).toBe("cleared");
+  });
+
+  it("speaks about the intuition it tests, and brings back another one that was cleared", () => {
+    const glide = caught(fresh(), "icePuck", "I3");
+    const moving = caught(play(play(fresh(), "tableEdge", "A", wrong("AF2")), "spaceProbe", "A", sound), "icePuck", "I3");
+    expect(statuses(moving).AF2).toBe("cleared");
+    // "stops at once" is what "force keeps it moving" says
+    expect(statuses(test(glide, "harderHit", "C", null))).toMatchObject({ I3: "confirmed", AF2: "no sign" });
+    expect(statuses(test(moving, "harderHit", "C", null))).toMatchObject({ I3: "confirmed", AF2: "suspected" });
+    expect(statuses(test(moving, "harderHit", "A", sound))).toMatchObject({ I3: "cleared", AF2: "cleared" });
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { G, ITEMS, getItem } from "@/lib/data/items";
+import { G, ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
 import { sampleAt } from "@/lib/physics/core";
 
 // Item-level checks: the correct option of every item is the integrated force model (not a hand-drawn path),
@@ -10,7 +10,7 @@ const at = (id: string, o: string, t: number, body = 0) => opt(id, o).motion.bod
 
 describe("correct options are the simulated physics", () => {
   it("every correct option equals the integrated trajectory at every sampled instant", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const real = opt(item.id, item.correctOptionId);
       for (let k = 0; k <= 50; k++) {
         const t = (item.duration * k) / 50;
@@ -76,7 +76,7 @@ describe("correct options are the simulated physics", () => {
 
 describe("options", () => {
   it("every option shares the real setup until the decision moment", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const tD = item.real.tDecision;
       const real = opt(item.id, item.correctOptionId);
       for (const o of item.options) {
@@ -96,7 +96,7 @@ describe("options", () => {
 
 describe("rendering bounds", () => {
   it("every body of every option stays inside the item's world for the whole run", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const { xMin, xMax, yMin, yMax } = item.world;
       for (const op of item.options) {
         for (let k = 0; k <= 200; k++) {
@@ -115,7 +115,7 @@ describe("rendering bounds", () => {
 
 describe("what the stage shows is complete", () => {
   it("readouts, graph series, predictions and the law are defined and finite for every item", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const b = item.real;
       for (const t of [0, b.tDecision, b.traj.T]) {
         const fr = sampleAt(b.traj, t);
@@ -134,7 +134,7 @@ describe("what the stage shows is complete", () => {
   });
 
   it("every explore control changes the run and keeps the numbers finite", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       for (const c of item.sim.controls) {
         const p = { ...item.sim.params, [c.key]: c.kind === "toggle" ? !item.sim.params[c.key] : c.max! };
         const b = item.sim.build(p);

@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import { Checkpoint } from "@/components/lab/Checkpoint";
 import { EMPTY_DRAFT, Scenario } from "@/components/lab/Scenario";
 import { ProfileView } from "@/components/profile/ProfileClient";
-import { ITEMS, getItem } from "@/lib/data/items";
+import { CHALLENGES } from "@/lib/data/challenges";
+import { ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTIONS } from "@/lib/data/misconceptions";
 import * as state from "@/lib/session-state";
-import { CODES, type Code, type ExplainResult, type Session, type Step } from "@/lib/types";
+import { CODES, type Code, type ExplainResult, type Session, type Slip, type Step } from "@/lib/types";
 
 // ---- what a person can read or hear
 
@@ -31,7 +32,7 @@ const nothing = () => {};
 type Props = ComponentProps<typeof Scenario>;
 
 function screen(session: Session | null, change: Partial<Props> = {}) {
-  const item = getItem(session?.open ?? state.nextItemId(session)!);
+  const item = getItem(state.onScreen(session).itemId!);
   return renderToStaticMarkup(
     <Scenario
       item={item}
@@ -43,6 +44,7 @@ function screen(session: Session | null, change: Partial<Props> = {}) {
       onLock={nothing}
       onRan={nothing}
       onStep={nothing}
+      onTried={nothing}
       onAnswer={nothing}
       onNext={nothing}
       {...change}
@@ -257,13 +259,176 @@ describe("one step per screen", () => {
 
   it("reveals in order: the result, the slip, the coach, the button", () => {
     const text = say(reveal);
-    const places = ["Surprise: not what you predicted", "You will pick", "So that is your idea", "Show the explanation"].map((x) => text.indexOf(x));
+    const places = ["Surprise: not what you predicted", "You will pick", "So that is your idea", "Try to make it come true"].map((x) => text.indexOf(x));
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(places[0]).toBeGreaterThan(-1);
   });
 
   it("has one place to move the focus to", () => {
     for (const html of [predict, why, watch, reveal]) expect(html.match(/ id="now"/g)).toHaveLength(1);
+  });
+});
+
+/** The lab guessed this intuition, and the pick shows it. The result is on screen. */
+function caught(code: Code, s: Session = fresh(), itemId = ITEMS.find((i) => i.options.some((o) => o.signature.includes(code)))!.id): Session {
+  const optionIds = getItem(itemId).options.filter((o) => o.signature.includes(code)).map((o) => o.id);
+  const slip: Slip = { itemId, code, kind: "A", optionIds, p: 0.7, chance: 0.5, sealedAt: 0 };
+  return to(state.predict({ ...s, slips: [...s.slips, slip] }, itemId, optionIds[0], 3), "reveal");
+}
+/** The new test after it, answered up to its result. */
+function tested(s: Session, optionId: string, result?: ExplainResult): Session {
+  const asked = to(s, "retest");
+  const id = state.onScreen(asked).itemId!;
+  const locked = state.predict(asked, id, optionId, 3, result && "because it is so");
+  return state.goTo(result ? state.explained(locked, id, result) : locked, id, "reveal");
+}
+
+describe("after a guess that came true", () => {
+  const curves = () => to(reply(lock(guessed(), "B", "because it is so"), heard(["I5"])), "reveal");
+  const challenge = (code: Code, tries: number[] = []) => screen(tries.reduce(state.tried, to(caught(code), "challenge")));
+
+  it("offers the challenge first, once the coach has replied, and keeps the explanation for later", () => {
+    const [reading, html] = [screen(to(lock(guessed(), "B", "because it is so"), "reveal")), screen(curves())];
+    for (const label of ["Try to make it come true", "Skip"]) expect([isOff(reading, label), isOff(html, label)], label).toEqual([true, false]);
+    expect(button(html, "Show the explanation")).toBeUndefined();
+  });
+
+  it("is the only case with a challenge and a new test", () => {
+    const others = { missed: lock(guessed(), "A"), "not decided": lock(guessedFromReason(), "A"), "no guess": lock(fresh(), "B") };
+    for (const [name, s] of Object.entries(others)) {
+      const html = screen(to(s, "reveal"));
+      expect(button(html, "Show the explanation"), name).toBeDefined();
+      expect(say(html) + say(screen(to(s, "explained"))), name).not.toMatch(/come true|new test|retested/i);
+    }
+  });
+
+  it.each(CODES)("the challenge for %s: the goal, and one slider to try it with", (code) => {
+    const { itemId, key, goal } = CHALLENGES[code];
+    const html = challenge(code);
+    expect(say(html)).toContain("Try to make your idea come true");
+    expect(say(html)).toContain(goal);
+    const there = getItem(itemId).sim.controls.filter((c) => elements(html, "label").some((l) => say(l).includes(c.label)));
+    expect(there.map((c) => c.key)).toEqual([key]);
+    expect(html.match(/type="range"/g)).toHaveLength(2); // the slider and the clock
+    expect(html.indexOf('type="range"'), "the slider is right under the plate").toBeLessThan(html.indexOf("Play"));
+    expect(html).not.toContain('type="checkbox"');
+    expect(button(html, "Explore")).toBeUndefined();
+  });
+
+  it("shows the puck while friction acts on it, and every other run to its end", () => {
+    expect(challenge("AF2")).toContain('aria-valuetext="1.00 seconds"');
+    expect(challenge("I3")).toContain('aria-valuetext="3.40 seconds"');
+  });
+
+  it("counts what was tried, and says it never happened", () => {
+    expect(say(challenge("I5"))).not.toMatch(/tried/);
+    expect(say(challenge("I5", [3]))).toContain("1 speed tried. It never curved.");
+    expect(say(challenge("I5", [1, 1.5, 3, 4, 4.5, 5]))).toContain("6 speeds tried. It never curved.");
+    expect(say(challenge("G3", [20, 100]))).toContain("2 masses tried. It never landed first.");
+    expect(say(challenge("AF2", [0.05, 0.1]))).toContain("2 friction levels tried. No force ever pushed it forward.");
+  });
+
+  it("keeps the count with the button, which stays in view on a phone", () => {
+    const html = challenge("I5", [3, 4]);
+    expect(html.slice(html.indexOf("2 speeds tried"), html.indexOf("Why does it never happen?"))).not.toMatch(/<\/(div|section)>/);
+  });
+
+  it("can be left without a try, and asks why after one", () => {
+    expect([button(challenge("I5"), "Skip"), button(challenge("I5"), "Why does it never happen?")].map(Boolean)).toEqual([true, false]);
+    expect([button(challenge("I5", [3]), "Skip"), button(challenge("I5", [3]), "Why does it never happen?")].map(Boolean)).toEqual([false, true]);
+  });
+
+  it("says in one sentence why, tried or not, then offers one new test", () => {
+    const [skipped, tried] = [screen(to(curves(), "lesson")), screen(to(state.tried(to(curves(), "challenge"), 3), "lesson"))];
+    for (const html of [skipped, tried]) {
+      expect(say(html)).toContain(CHALLENGES.I5.why);
+      expect([isOff(html, "Take one new test"), isOff(html, "Skip")]).toEqual([false, false]);
+      expect(plain(html)).not.toContain(getItem("curvedTube").outcome);
+    }
+    expect(say(skipped)).not.toMatch(/tried/);
+    expect(say(tried)).toContain("1 speed tried. It never curved.");
+  });
+
+  it("says “Not retested” when this session has used the new test of that family", () => {
+    const one = state.leave(to(tested(caught("I3", fresh(), "puckForces"), "A", heard([])), "explained"));
+    const html = screen(to(caught("AF2", one, "planeDrop"), "lesson"));
+    expect(say(html)).toMatch(/Not retested/);
+    expect(button(html, "Take one new test")).toBeUndefined();
+    expect(isOff(html, "Show the explanation")).toBe(false);
+  });
+
+  it("asks the new test in the same four steps, without counting it", () => {
+    const asked = to(curves(), "retest");
+    const locked = state.predict(asked, "fasterSpin", "A", 3, "because it is so");
+    const steps = [screen(asked), screen(asked, { draft: { ...EMPTY_DRAFT, choice: "A", why: true } }), screen(locked), screen(tested(curves(), "A", heard([])))];
+    expect(steps.map((html) => say(elements(html, "li").find((x) => x.includes('aria-current="step"'))!).trim())).toEqual(["Predict", "Why", "Watch", "Reveal"]);
+    for (const html of steps) {
+      expect(say(html)).toContain("New test");
+      expect(say(html)).toContain(getItem("fasterSpin").title);
+      expect(say(html)).not.toMatch(/Scenario \d|slip|sealed/);
+    }
+    expect(say(steps[3])).toMatch(/2 predictions/); // on the profile card
+  });
+
+  it("waits for the coach whenever there is a reason, so the wait does not give the answer away", () => {
+    const press = (s: Session) => !isOff(screen(s, { ran: true }), "See the result");
+    for (const optionId of ["A", "B"]) {
+      const locked = state.predict(to(curves(), "retest"), "fasterSpin", optionId, 3, "because it is so");
+      expect(press(locked), optionId).toBe(false);
+      expect(press(state.explained(locked, "fasterSpin", heard([], { source: "fallback" }))), optionId).toBe(true);
+    }
+    expect(press(state.predict(to(curves(), "retest"), "fasterSpin", "A", 3))).toBe(true);
+  });
+
+  const words: [string, string, ExplainResult | undefined, RegExp, string][] = [
+    ["passed", "A", heard([]), /Not seen in 1 new test/, "cleared"],
+    ["not decided, reason skipped", "A", undefined, /Not decided in 1 new test.*you skipped the reason/, "confirmed"],
+    ["not decided, no judgement", "A", heard([], { reasoningCorrect: null }), /Not decided in 1 new test.*could not judge your reason/, "confirmed"],
+    ["still there", "B", undefined, /Still there in 1 new test/, "confirmed"],
+  ];
+  it.each(words)("gives the result of the new test in plain words: %s", (_, optionId, result, text, status) => {
+    const s = tested(curves(), optionId, result);
+    const [html, after] = [screen(s), screen(to(s, "explained"))];
+    expect(say(html)).toMatch(text);
+    expect(say(after)).toMatch(text); // again beside the explanation
+    for (const x of [html, after]) {
+      expect(say(elements(x, "aside")[0]!)).toMatch(new RegExp(`Curves keep curving.*${status}`));
+      expect(say(x)).not.toMatch(/fixed|cured|solved/i);
+    }
+    expect(isOff(html, "Show the explanation")).toBe(false);
+  });
+
+  it("ends with everything in the order it happened: the coach, the sentence, the new test, the explanation", () => {
+    const text = say(screen(to(tested(to(state.tried(to(curves(), "challenge"), 3), "lesson"), "A", heard([])), "explained")));
+    const parts = ["So that is your idea", "1 speed tried", CHALLENGES.I5.why, "Not seen in 1 new test", getItem("curvedTube").outcome, "Your prediction fits", getItem("fasterSpin").outcome, "Next scenario"];
+    const places = parts.map((x) => text.indexOf(x));
+    expect(places[0]).toBeGreaterThan(-1);
+    expect(places).toEqual([...new Set(places)].sort((a, b) => a - b));
+  });
+
+  it.each(RETEST_ITEMS.map((i) => [i.title, i] as const))("keeps the explanation of “%s” closed until the last step", (_, item) => {
+    const s = caught(item.relevant[0]!);
+    const law = item.sim.law(item.real, item.sim.params);
+    const parts = [item.outcome, item.brief.read, law.equation, ...law.numbers];
+    const asked = to(s, "retest");
+    expect(state.onScreen(asked).itemId).toBe(item.id);
+    for (const o of item.options) {
+      const locked = state.predict(asked, item.id, o.id, 3, "because it is so");
+      const picked = { ...EMPTY_DRAFT, choice: o.id };
+      const before = [screen(asked, { draft: picked }), screen(asked, { draft: { ...picked, why: true } }), screen(locked), screen(tested(s, o.id, heard([...CODES])))];
+      for (const html of before) expect(parts.filter((x) => plain(html).includes(x))).toEqual([]);
+      expect(plain(screen(to(tested(s, o.id), "explained")))).toContain(item.outcome);
+    }
+  });
+
+  it("has one place on every screen to move the focus to", () => {
+    const s = curves();
+    const asked = to(s, "retest");
+    const screens = [
+      ...[s, to(s, "challenge"), to(s, "lesson"), asked, state.predict(asked, "fasterSpin", "A", 3), tested(s, "A"), to(tested(s, "A"), "explained")].map((x) => screen(x)),
+      screen(asked, { draft: { ...EMPTY_DRAFT, choice: "A", why: true } }),
+    ];
+    for (const html of screens) expect(html.match(/ id="now"/g)).toHaveLength(1);
   });
 });
 
@@ -301,6 +466,20 @@ describe("the profile", () => {
     expect(named(title(view(suspected())))).toEqual([]);
     expect(say(ready(suspected()))).toMatch(/suspected, not confirmed yet/);
     expect(say(ready(suspected()))).not.toContain("Worth a closer look");
+  });
+
+  it("says under a confirmed intuition what one new test showed, also if the idea came back later", () => {
+    const passed = to(tested(caught("I5"), "A", heard([])), "explained");
+    const back = to(state.explained(state.predict(state.leave(passed), "dropRace", "A", 3, "because"), "dropRace", heard(["I5"])), "explained");
+    const over = (s: Session) => state.finish(state.leave(s));
+    for (const html of [view(over(passed)), ready(over(passed))]) {
+      expect(row(html, "I5")).toMatch(/cleared.*Not seen in 1 new test/);
+      expect(row(html, "I5")).not.toMatch(/fixed|\d%/);
+      expect(row(html, "G3")).not.toMatch(/new test/);
+    }
+    expect(row(view(over(back)), "I5")).toMatch(/confirmed.*Not seen in 1 new test, but back since/);
+    expect(row(view(over(to(tested(caught("I5"), "B"), "explained"))), "I5")).toMatch(/confirmed.*Still there in 1 new test/);
+    expect(row(view(over(to(caught("I5"), "explained"))), "I5")).not.toMatch(/new test/); // skipped
   });
 
   it("gives each intuition a status, and no percentage once it is cleared", () => {

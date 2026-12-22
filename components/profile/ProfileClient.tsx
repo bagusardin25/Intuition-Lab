@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { IntuitionRow } from "@/components/profile/IntuitionRow";
+import { IntuitionRow, testNote } from "@/components/profile/IntuitionRow";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { ButtonLink, Card } from "@/components/ui";
 import { ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 import { timesTested } from "@/lib/engine";
-import { opened, statuses, type Status } from "@/lib/guess";
+import { opened, retests, statuses, type Status } from "@/lib/guess";
 import { useHydrated, useLabSession } from "@/lib/session";
 import { answeredIds, isReady } from "@/lib/session-state";
 import { count } from "@/lib/text";
@@ -50,6 +50,7 @@ export function ProfileClient() {
 export function ProfileView({ session, onReset }: { session: Session; onReset: () => void }) {
   const m = session.profile.marginals;
   const status = statuses(session);
+  const newTests = retests(session);
   const answered = answeredIds(session);
   const tested = timesTested(ITEMS, answered);
   const ready = isReady(session);
@@ -120,7 +121,7 @@ export function ProfileView({ session, onReset }: { session: Session; onReset: (
           const prac = practice(mc.code);
           return (
             <Card as="li" key={mc.code} className="px-4 py-2 sm:px-5">
-              <IntuitionRow mc={mc} p={m[mc.code]} status={s} tested={tested[mc.code]} />
+              <IntuitionRow mc={mc} p={m[mc.code]} status={s} tested={tested[mc.code]} note={testNote(newTests[mc.code], s)} />
               <details className="group pb-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm text-ink-2 hover:text-ink">
                   <span className="underline decoration-line-strong underline-offset-2">{t.length > 0 ? `${count(t.length, "piece")} of evidence` : "This is the assumed average"}</span>

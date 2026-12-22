@@ -244,8 +244,12 @@ export interface ReplyResult {
   source: "llm" | "fallback" | "mock";
 }
 
-/** Where the student is once the answer is locked: watching the run, seeing the result, or reading the explanation. */
-export type Step = "watch" | "reveal" | "explained";
+/**
+ * Where the student is once the answer is locked: watching the run, seeing the result, reading the explanation.
+ * After a guess that came true there are three more before the explanation: trying to make the idea come true, one
+ * sentence on why it never does, and a new test.
+ */
+export type Step = "watch" | "reveal" | "challenge" | "lesson" | "retest" | "explained";
 
 export interface Response {
   itemId: string;
@@ -257,6 +261,10 @@ export interface Response {
   /** the student's answer to the coach's question, and the coach's last word */
   answer?: string;
   closing?: string;
+  /** the slider values tried in the challenge, once it has been opened */
+  tried?: number[];
+  /** the answer to the new test. It is no prediction of its own: it only decides about the intuition it tests. */
+  retest?: Response;
   step: Step;
   ts: number;
 }

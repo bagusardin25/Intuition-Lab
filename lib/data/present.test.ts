@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS, getItem } from "@/lib/data/items";
+import { ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
 import { presentItem } from "@/lib/data/present";
 
 describe("presentItem", () => {
   it("does not favour any position for the correct option", () => {
     const seeds = 1200;
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const n = item.options.length;
       const count = Array.from({ length: n }, () => 0);
       for (let s = 0; s < seeds; s++) {
@@ -29,7 +29,7 @@ describe("presentItem", () => {
   });
 
   it("keeps the same order for the same seed and changes only order and letters", () => {
-    for (const item of ITEMS) {
+    for (const item of [...ITEMS, ...RETEST_ITEMS]) {
       const a = presentItem(item, "abc");
       expect(a.options.map((o) => o.id)).toEqual(presentItem(item, "abc").options.map((o) => o.id));
       expect(a.options.map((o) => o.letter)).toEqual(["A", "B", "C", "D"].slice(0, item.options.length));
