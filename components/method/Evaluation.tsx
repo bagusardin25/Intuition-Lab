@@ -52,9 +52,9 @@ export function Evaluation() {
         ]}
       />
       <p>
-        Most of that gain comes from the predictions themselves. Choosing the next scenario adds a little:{" "}
-        {points(gain(main, END).diff)} points over our own mixed fixed order and{" "}
-        {points(main.adaptiveVs.find((d) => d.policy === "random" && d.after === END)!.diff)} over a random one.
+        Most of that gain comes from the predictions themselves, not from their order. The lab’s order puts what it suspects to the test. For
+        accuracy that makes a difference of {points(gain(main, END).diff)} points compared with our own mixed fixed order and{" "}
+        {points(main.adaptiveVs.find((d) => d.policy === "random" && d.after === END)!.diff)} compared with a random one.
         {worse.length > 0 && (
           <>
             {" "}

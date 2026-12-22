@@ -8,7 +8,9 @@
 import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
 import { priorMarginals } from "@/lib/data/misconceptions";
 import { seededRandom } from "@/lib/data/present";
-import { DEFAULT_PARAMS, DEFAULT_STOP, family, likelihood, selectNext, shouldStop, updateWithPrediction, type SelectionPolicy } from "@/lib/engine";
+import { DEFAULT_PARAMS, DEFAULT_STOP, family, likelihood, selectNext, updateWithPrediction, type SelectionPolicy } from "@/lib/engine";
+import { SUSPECT_AT, statuses, verdict } from "@/lib/guess";
+import { atCheckpoint, leave, newSession, nextItemId, predict } from "@/lib/session-state";
 import { CODES, type Code, type Confidence, type Item, type Marginals } from "@/lib/types";
 
 export const POLICIES: SelectionPolicy[] = ["adaptive", "fixed", "random"];
@@ -49,9 +51,10 @@ interface Learner {
   order: Item[];
 }
 
-function makeLearner(c: Condition, random: () => number): Learner {
+/** `blank`: a learner who holds none of the intuitions. The usual draw gives only about 1 % of those. */
+function makeLearner(c: Condition, random: () => number, blank = false): Learner {
   const prior = priorMarginals();
-  const rate = (code: Code) => (c.prevalence === "mirrored" ? 1 - prior[code] : prior[code]);
+  const rate = (code: Code) => (blank ? 0 : c.prevalence === "mirrored" ? 1 - prior[code] : prior[code]);
   const shared = random() < c.linked ? random() : null;
   const held = new Set(CODES.filter((code) => (shared !== null && LINKED.includes(code) ? shared : random()) < rate(code)));
 
@@ -93,17 +96,38 @@ function grade(m: Marginals, held: Set<Code>) {
 }
 
 /**
- * The app's own loop: grades after 0, 1, 2 … 12 predictions, plus where the stopping rule would end the lab and the
- * intuitions called likely (≥ 80 %) at the full budget. `secondLook: false` leaves out the retest of an intuition
- * that looks likely after one scenario.
+ * The lab as a student meets it, through the app's own session code: a sealed guess decides the next scenario when the
+ * lab can make one. Grades after 0, 1, 2 … 12 predictions, the profile at the full budget, where the lab stops, the
+ * guesses and the confirmed intuitions.
+ */
+function runLab(learner: Learner) {
+  let s = newSession("");
+  const grades = [grade(s.profile.marginals, learner.held)];
+  let stopAt: number | null = null;
+  let end = s.profile.marginals;
+  for (let n = 1; n <= ITEMS.length; n++) {
+    const id = nextItemId(s)!;
+    const a = learner.answers.get(id)!;
+    s = leave(predict(s, id, a.optionId, a.confidence));
+    grades.push(grade(s.profile.marginals, learner.held));
+    if (n === DEFAULT_STOP.maxItems) end = s.profile.marginals;
+    if (stopAt === null && atCheckpoint(s)) stopAt = n;
+  }
+  const status = statuses(s);
+  const guesses = s.slips.map((x) => ({ p: x.p, chance: x.chance, hit: verdict(x, s.responses.find((r) => r.itemId === x.itemId)) === "hit" }));
+  return { grades, end, stopAt: stopAt!, guesses, confirmed: CODES.filter((c) => status[c] === "confirmed") };
+}
+
+/**
+ * An order without guesses: grades after 0, 1, 2 … 12 predictions and the profile at the full budget.
+ * `secondLook: false` leaves out the retest of an intuition that looks likely after one scenario.
  */
 function runLearner(policy: SelectionPolicy, learner: Learner, secondLook = true) {
   let m = priorMarginals();
   const answered = new Set<string>();
   const grades = [grade(m, learner.held)];
-  let stopAt: number | null = null;
   let last: string | undefined;
-  let likely: Code[] = [];
+  let end = m;
   for (let n = 1; n <= ITEMS.length; n++) {
     const item =
       policy === "random"
@@ -116,11 +140,12 @@ function runLearner(policy: SelectionPolicy, learner: Learner, secondLook = true
     answered.add(item.id);
     last = family(item);
     grades.push(grade(m, learner.held));
-    if (n === DEFAULT_STOP.maxItems) likely = CODES.filter((c) => m[c] >= DEFAULT_STOP.hi);
-    if (stopAt === null && shouldStop(m, ITEMS, answered)) stopAt = n;
+    if (n === DEFAULT_STOP.maxItems) end = m;
   }
-  return { grades, stopAt: stopAt!, likely };
+  return { grades, end };
 }
+
+const atLeast = (m: Marginals, p: number) => CODES.filter((c) => m[c] >= p);
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -145,8 +170,17 @@ export interface ConditionReport {
   /** predictions each order needs to reach what adaptive reaches after 5 */
   neededToMatchAdaptive5: Record<SelectionPolicy, number | null>;
   /**
+   * What the lab names after the full budget. before: every intuition at 60 % or more, in the adaptive order without
+   * guesses. after: only the intuitions whose sealed guess came true.
+   * falseLabel: the share of learners who get a name although they hold nothing, in a group of their own.
+   */
+  labels: Record<"before" | "after", { falseLabel: number; precision: number; recall: number }>;
+  /** Sealed guesses, all from picks (kind A): simulated learners give no reasons. stated = what the lab said its odds were. */
+  guessesFromPicks: { hit: number; chance: number; stated: number; perLearner: number };
+  /**
    * Of the intuitions called likely after the full budget (adaptive order), the share the learner really held, and the
-   * profile's accuracy at that point: as the app does it, and without the second look.
+   * profile's accuracy at that point: as the app does it, where a sealed guess is the second test, and without guesses
+   * or a second look.
    */
   secondLook: Record<"with" | "without", { likelyRight: number; accuracy: number }>;
   /** the app's stopping rule, adaptive order */
@@ -156,14 +190,27 @@ export interface ConditionReport {
 export function runCondition(c: Condition, learners: number, seed: number): ConditionReport {
   const random = seededRandom(`${c.id}:${seed}`);
   const people = Array.from({ length: learners }, () => makeLearner(c, random));
-  const runs = Object.fromEntries(POLICIES.map((p) => [p, people.map((l) => runLearner(p, l))])) as Record<SelectionPolicy, ReturnType<typeof runLearner>[]>;
+  const lab = people.map(runLab);
+  const runs = { adaptive: lab, fixed: people.map((l) => runLearner("fixed", l)), random: people.map((l) => runLearner("random", l)) };
   const curve = (p: SelectionPolicy, key: "accuracy" | "brier") => Array.from({ length: ITEMS.length + 1 }, (_, n) => mean(runs[p].map((r) => r.grades[n][key])));
   const each = <T,>(f: (p: SelectionPolicy) => T) => Object.fromEntries(POLICIES.map((p) => [p, f(p)])) as Record<SelectionPolicy, T>;
 
-  const claims = (rs: ReturnType<typeof runLearner>[]) => {
-    const right = rs.reduce((a, r, i) => a + r.likely.filter((c) => people[i].held.has(c)).length, 0);
-    return { likelyRight: right / rs.reduce((a, r) => a + r.likely.length, 0), accuracy: mean(rs.map((r) => r.grades[DEFAULT_STOP.maxItems].accuracy)) };
-  };
+  const right = (named: Code[][]) => named.reduce((a, codes, i) => a + codes.filter((x) => people[i].held.has(x)).length, 0);
+  const precision = (named: Code[][]) => right(named) / named.flat().length;
+  const claims = (rs: Pick<ReturnType<typeof runLearner>, "grades" | "end">[]) => ({
+    likelyRight: precision(rs.map((r) => atLeast(r.end, DEFAULT_STOP.hi))),
+    accuracy: mean(rs.map((r) => r.grades[DEFAULT_STOP.maxItems].accuracy)),
+  });
+
+  const blankRandom = seededRandom(`${c.id}:${seed}:blank`);
+  const blanks = Array.from({ length: learners }, () => makeLearner(c, blankRandom, true));
+  const labels = (named: Code[][], ofBlanks: Code[][]) => ({
+    falseLabel: mean(ofBlanks.map((codes) => (codes.length > 0 ? 1 : 0))),
+    precision: precision(named),
+    recall: right(named) / people.reduce((a, l) => a + l.held.size, 0),
+  });
+  const suspectedNoGuess = (l: Learner) => atLeast(runLearner("adaptive", l).end, SUSPECT_AT);
+  const guesses = lab.flatMap((r) => r.guesses);
 
   const accuracy = each((p) => curve(p, "accuracy"));
   const target = accuracy.adaptive[5];
@@ -179,10 +226,20 @@ export function runCondition(c: Condition, learners: number, seed: number): Cond
       const n = accuracy[p].findIndex((x) => x >= target);
       return n === -1 ? null : n;
     }),
-    secondLook: { with: claims(runs.adaptive), without: claims(people.map((l) => runLearner("adaptive", l, false))) },
+    labels: {
+      before: labels(people.map(suspectedNoGuess), blanks.map(suspectedNoGuess)),
+      after: labels(lab.map((r) => r.confirmed), blanks.map((l) => runLab(l).confirmed)),
+    },
+    guessesFromPicks: {
+      hit: mean(guesses.map((g) => (g.hit ? 1 : 0))),
+      chance: mean(guesses.map((g) => g.chance)),
+      stated: mean(guesses.map((g) => g.p)),
+      perLearner: guesses.length / learners,
+    },
+    secondLook: { with: claims(lab), without: claims(people.map((l) => runLearner("adaptive", l, false))) },
     stopping: {
-      meanPredictions: mean(runs.adaptive.map((r) => r.stopAt)),
-      stoppedBeforeMax: mean(runs.adaptive.map((r) => (r.stopAt < DEFAULT_STOP.maxItems ? 1 : 0))),
+      meanPredictions: mean(lab.map((r) => r.stopAt)),
+      stoppedBeforeMax: mean(lab.map((r) => (r.stopAt < DEFAULT_STOP.maxItems ? 1 : 0))),
     },
   };
 }

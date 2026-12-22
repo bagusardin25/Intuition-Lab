@@ -60,9 +60,9 @@ We gave 4,000 simulated learners a known set of intuitions. **After eight predic
 
 | Question | Result |
 |---|---|
-| Does it hold up when learners break the model's assumptions? | 73-81% in five stress tests |
-| Does choosing the next scenario help? | A little: +0.9 points over a fixed order. With wrong starting averages it is 0.8 points worse |
-| When the profile calls an idea "likely", is it there? | 91% of the time. Testing each likely idea twice raised that from 89% and cost 0.9 points of overall accuracy |
+| Does it hold up when learners break the model's assumptions? | 72-81% in five stress tests |
+| Does choosing the next scenario help? | Not for accuracy: +0.1 points over a fixed order. With wrong starting averages it is 2.4 points worse |
+| When the profile calls an idea "likely", is it there? | 92% of the time. Testing each likely idea twice raised that from 89% and cost 1.6 points of overall accuracy |
 | Are the AI coach's tags right? | 93% are, and it finds 84% of the intuitions |
 | Does it accuse students who showed no wrong idea? | 0 times in 16 sentences |
 | Is the physics right? | Automated tests compare the runs with [textbook formulas](lib/physics/models.test.ts) |
@@ -71,7 +71,7 @@ Raw results: [profile](evidence/eval-report.json) · [coach](evidence/tagger-eva
 
 ## How it works
 
-Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. The profile then picks the scenario that will teach it the most about you, and tests an idea a second time before calling it likely.
+Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. If the lab suspects an idea, the next scenario puts that idea to the test. If not, it picks the scenario that will teach it the most about you.
 
 | Part | What it does | Code |
 |---|---|---|

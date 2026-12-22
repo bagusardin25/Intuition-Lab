@@ -116,10 +116,12 @@ export default function MethodPage() {
             When the AI is unavailable, a simpler offline coach replies and the profile stays as it was.
           </li>
           <li>
-            <span className="text-ink">Next scenario.</span> The lab picks the unanswered item with the largest
-            expected information gain — the one whose answer is expected to shrink uncertainty the most. From the sixth
-            scenario on, an intuition that looks likely after a single scenario is tested again first. The lab stops after 8
-            scenarios, or after 5 to 7 when every probability is below 20% or above 80% and nothing likely was tested only once.
+            <span className="text-ink">Next scenario.</span> When the lab suspects an intuition (60% or more, or the AI
+            coach heard it in a reason), it writes down a guess about your next answer before you see the scenario, once per
+            intuition. Otherwise it picks the unanswered item with the largest expected information gain — the one whose
+            answer is expected to shrink uncertainty the most. From the sixth scenario on, an intuition that looks likely
+            after a single scenario is tested again first. The lab stops after 8 scenarios, or after 5 to 7 when it has no
+            guess left to make, every probability is below 20% or above 80% and nothing likely was tested only once.
           </li>
           <li>
             <span className="text-ink">Words.</span> The profile says “likely” from 80%, and only after two scenarios. Before
@@ -127,7 +129,8 @@ export default function MethodPage() {
           </li>
         </ol>
         <p className="text-sm text-ink-3">
-          Code: <span className="font-mono">lib/engine/index.ts</span> · tests: <span className="font-mono">lib/engine/engine.test.ts</span>
+          Code: <span className="font-mono">lib/engine/index.ts</span>, <span className="font-mono">lib/guess.ts</span> · tests:{" "}
+          <span className="font-mono">lib/engine/engine.test.ts</span>, <span className="font-mono">lib/guess.test.ts</span>
         </p>
       </Section>
 
