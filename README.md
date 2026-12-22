@@ -69,7 +69,7 @@ This slip names no path. It says that the idea will come back, in the pick *or i
 
 ## From a wrong idea to a new test
 
-After the slip, you test the idea yourself:
+After the run, it is your turn to test the idea:
 
 <table>
   <tr>
@@ -98,7 +98,7 @@ After up to eight predictions, a profile sums up what the lab found out about ei
 | Ideas it confirms, out of all there are | **39%** | 25-36% | 67% |
 | Learners with no wrong idea who get one confirmed | **14%** | 12-29% | 42% |
 
-Without the guess, the lab would name every idea it finds at least 60% likely. The guess makes it find fewer ideas, and saves two out of three false alarms.
+Without the guess, the lab would name every idea it finds at least 60% likely. The guess makes it find fewer ideas, and avoids two out of three false alarms.
 
 **The AI coach**, on 48 test sentences, finds 84% of the ideas, and 93% of those it names are there. It accused no one in the 16 sentences without a wrong idea.
 
