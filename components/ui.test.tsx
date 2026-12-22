@@ -30,7 +30,7 @@ describe("Button", () => {
 
 describe("TopBar", () => {
   it("marks one step as the current one", () => {
-    const html = renderToStaticMarkup(<TopBar caption="Scenario 2 of up to 8" title="Off the edge" steps={["Predict", "Watch", "Explain", "Physics"]} step={2} />);
+    const html = renderToStaticMarkup(<TopBar caption="Scenario 2 of up to 8" title="Off the edge" steps={["Predict", "Why", "Watch", "Reveal"]} step={3} />);
     expect(html.match(/<li[^>]*aria-current="step"[^>]*>.*?<\/li>/g)).toEqual([expect.stringContaining("Watch")]);
   });
 });

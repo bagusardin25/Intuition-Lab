@@ -1,82 +1,57 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Button } from "@/components/ui";
+import { useId } from "react";
 import { MISCONCEPTIONS } from "@/lib/data/misconceptions";
+import { TAG_THRESHOLD } from "@/lib/coach/metrics";
 import type { Code, ExplainResult } from "@/lib/types";
 
 const MAX = 400;
 
 /** One short free-text answer: the reason, or the reply to the coach's question. */
-export function ExplainBox({
+export function SentenceBox({
   prompt,
   note,
   placeholder,
-  sendLabel,
-  skipLabel,
-  minLength,
-  onSubmit,
-  onSkip,
+  value,
+  onChange,
+  onEnter,
 }: {
   prompt: string;
   note?: string;
   placeholder: string;
-  sendLabel: string;
-  skipLabel: string;
-  minLength: number;
-  onSubmit: (text: string) => void;
-  onSkip: () => void;
+  value: string;
+  onChange: (text: string) => void;
+  onEnter: () => void;
 }) {
-  const [text, setText] = useState("");
   const id = useId();
-  const tooShort = text.trim().length < minLength;
-  const send = () => {
-    if (!tooShort) onSubmit(text.trim());
-  };
   return (
-    <form
-      className="space-y-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        send();
-      }}
-    >
+    <div>
       <label htmlFor={id} className="block font-semibold leading-snug text-ink">
         {prompt}
       </label>
       <textarea
         id={id}
-        value={text}
+        value={value}
         maxLength={MAX}
         rows={2}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            send();
+            onEnter();
           }
         }}
         placeholder={placeholder}
         aria-describedby={note ? `${id}-note` : undefined}
-        className="block w-full resize-none rounded-control border-2 border-ink bg-surface px-3 py-2.5 text-ink placeholder:text-ink-3"
+        className="mt-2 block w-full resize-none rounded-control border-2 border-ink bg-surface px-3 py-2.5 text-ink placeholder:text-ink-3"
       />
-      <div className="flex items-center justify-end gap-2">
-        <span className="mr-auto font-mono text-xs text-ink-3">
-          {text.length}/{MAX}
+      <div className="mt-1.5 flex items-start justify-between gap-4 text-xs leading-relaxed text-ink-3">
+        <p id={`${id}-note`}>{note}</p>
+        <span className="font-mono">
+          {value.length}/{MAX}
         </span>
-        <Button variant="ghost" onClick={onSkip}>
-          {skipLabel}
-        </Button>
-        <Button type="submit" disabled={tooShort}>
-          {sendLabel}
-        </Button>
       </div>
-      {note && (
-        <p id={`${id}-note`} className="text-xs leading-relaxed text-ink-3">
-          {note}
-        </p>
-      )}
-    </form>
+    </div>
   );
 }
 
@@ -106,20 +81,22 @@ export function CoachBubble({ children }: { children: React.ReactNode }) {
   return <div className="max-w-[92%] rounded-card rounded-bl-sm border-2 border-ink/10 bg-surface px-4 py-3 text-[15px] leading-relaxed text-ink">{children}</div>;
 }
 
-export function CoachReply({
-  result,
-  moves,
-}: {
-  result: ExplainResult;
-  moves: { code: Code; from: number; to: number }[];
-}) {
+export interface ProfileMove {
+  code: Code;
+  /** whole percent */
+  from: number;
+  to: number;
+}
+
+/** `open`: the intuitions the student may read about. The reply shows nothing about the others. */
+export function CoachReply({ result, moves, open }: { result: ExplainResult; moves: ProfileMove[]; open: Code[] }) {
   const sourceLabel =
     result.source === "llm"
       ? `AI coach${result.model ? ` (${result.model})` : ""}`
       : result.source === "mock"
         ? "Preview coach: offline rules"
         : "Offline coach: simple rules, profile unchanged";
-  const strong = result.tags.filter((t) => t.p >= 0.5);
+  const heard = result.tags.filter((t) => t.p >= TAG_THRESHOLD && open.includes(t.code));
   return (
     <CoachBubble>
       <p>{result.coachReply}</p>
@@ -139,7 +116,7 @@ export function CoachReply({
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
-        {strong.map((t) => (
+        {heard.map((t) => (
           <span key={t.code} className="chip bg-surface-2 text-ink-2">
             heard: {MISCONCEPTIONS[t.code].name}
           </span>

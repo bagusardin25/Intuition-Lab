@@ -244,19 +244,20 @@ export interface ReplyResult {
   source: "llm" | "fallback" | "mock";
 }
 
-/** Where the student is after a run: giving a reason, answering the coach's question, or reading the physics. */
-export type Step = "reason" | "coach" | "physics";
+/** Where the student is once the answer is locked: watching the run, seeing the result, or reading the explanation. */
+export type Step = "watch" | "reveal" | "explained";
 
 export interface Response {
   itemId: string;
   optionId: string;
   confidence: Confidence;
+  /** the reason, given before the run, and what the coach made of it; no reason means the student skipped it */
   explanation?: string;
   explain?: ExplainResult;
   /** the student's answer to the coach's question, and the coach's last word */
   answer?: string;
   closing?: string;
-  step?: Step;
+  step: Step;
   ts: number;
 }
 

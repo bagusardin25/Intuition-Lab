@@ -1,33 +1,30 @@
 "use client";
 
-import { SimCanvas } from "@/components/SimCanvas";
 import type { Item } from "@/lib/types";
 
-interface Props {
+/** The question and its answers. The plate shows every answer as a path with the same letter, and highlights the hovered one. */
+export function PredictionOptions({
+  item,
+  value,
+  onChange,
+  onHover,
+}: {
   item: Item;
   value: string | null;
   onChange: (id: string) => void;
   onHover: (id: string | null) => void;
-  disabled?: boolean;
-}
-
-/**
- * Radio cards. Below lg each card carries a thumbnail of its path, because the main canvas scrolls out of view
- * on small screens. On lg+ the main canvas (with paths labelled A–D) stays beside the cards, so they are compact
- * and hovering one highlights its path there.
- */
-export function PredictionOptions({ item, value, onChange, onHover, disabled }: Props) {
+}) {
   return (
-    <fieldset disabled={disabled} className="min-w-0">
-      <legend className="mb-2 text-sm font-semibold text-ink">Your prediction</legend>
-      <div role="radiogroup" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1" onMouseLeave={() => onHover(null)}>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 font-display text-lg font-bold leading-snug text-ink lg:mb-3 lg:text-xl">{item.question}</legend>
+      <div className="grid gap-1.5 sm:max-lg:grid-cols-2 lg:gap-2" onMouseLeave={() => onHover(null)}>
         {item.options.map((o) => {
           const checked = value === o.id;
           return (
             <label
               key={o.id}
               onMouseEnter={() => onHover(o.id)}
-              className={`group relative flex cursor-pointer items-center gap-3 rounded-card border-2 p-2 transition-[background-color,border-color,box-shadow] lg:rounded-control lg:py-2 ${
+              className={`relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border-2 px-2.5 py-1 transition-[background-color,border-color,box-shadow] lg:min-h-12 lg:py-2 ${
                 checked ? "border-ink bg-you-wash shadow-[0_3px_0_0_var(--color-ink)]" : "border-ink/15 bg-surface hover:border-ink/50"
               }`}
             >
@@ -41,24 +38,15 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
                 onBlur={() => onHover(null)}
                 className="peer sr-only"
               />
-              <SimCanvas
-                item={item}
-                mode="thumb"
-                optionId={o.id}
-                className="w-28 shrink-0 overflow-hidden rounded-control lg:hidden"
-                label={`Option ${o.letter ?? o.id}: ${o.label}`}
-              />
-              <span className="flex min-w-0 items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className={`-my-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 font-mono text-[11px] font-semibold ${
-                    checked ? "border-ink bg-you text-ink" : "border-line-strong text-ink-2"
-                  }`}
-                >
-                  {o.letter ?? o.id}
-                </span>
-                <span className="text-sm leading-snug text-ink">{o.label}</span>
+              <span
+                aria-hidden="true"
+                className={`grid size-6 shrink-0 place-items-center rounded-full border-2 font-mono text-[11px] font-semibold ${
+                  checked ? "border-ink bg-you text-ink" : "border-line-strong text-ink-2"
+                }`}
+              >
+                {o.letter ?? o.id}
               </span>
+              <span className="text-[15px] leading-snug text-ink">{o.label}</span>
               <span className="pointer-events-none absolute inset-0 rounded-[inherit] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" />
             </label>
           );

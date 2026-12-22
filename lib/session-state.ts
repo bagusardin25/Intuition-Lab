@@ -25,11 +25,13 @@ const learn = (s: Session, entry: Omit<HistoryEntry, "before">): Session["profil
   history: [...s.profile.history, { ...entry, before: s.profile.marginals }],
 });
 
-export function predict(s: Session, itemId: string, optionId: string, confidence: Confidence): Session {
+/** Locks the answer, with the reason if there is one. */
+export function predict(s: Session, itemId: string, optionId: string, confidence: Confidence, explanation?: string): Session {
+  if (s.responses.some((r) => r.itemId === itemId)) return s;
   const after = updateWithPrediction(s.profile.marginals, getItem(itemId), optionId, confidence);
   return {
     ...s,
-    responses: [...s.responses.filter((r) => r.itemId !== itemId), { itemId, optionId, confidence, step: "reason", ts: Date.now() }],
+    responses: [...s.responses, { itemId, optionId, confidence, explanation, step: "watch", ts: Date.now() }],
     profile: learn(s, { itemId, source: "prediction", after }),
     open: itemId,
   };
@@ -40,10 +42,11 @@ export function profileBefore(s: Session, itemId: string): Marginals | null {
   return s.profile.history.findLast((h) => h.itemId === itemId && h.source === "prediction")?.before ?? null;
 }
 
-export function explained(s: Session, itemId: string, explanation: string, result: ExplainResult): Session {
+/** The coach's reply to the reason. A second one, or one for a scenario the student has left, changes nothing. */
+export function explained(s: Session, itemId: string, result: ExplainResult): Session {
   const r = s.responses.find((x) => x.itemId === itemId);
-  if (!r) return s;
-  const next: Session = { ...s, responses: edit(s, itemId, { explanation, explain: result, step: "coach" }) };
+  if (!r || r.explain || s.open !== itemId) return s;
+  const next: Session = { ...s, responses: edit(s, itemId, { explain: result }) };
   // Only the AI coach's reading counts as evidence. The offline rules misread too many sentences for that.
   if (result.source !== "llm") return next;
   const item = getItem(itemId);
@@ -54,7 +57,7 @@ export function explained(s: Session, itemId: string, explanation: string, resul
 
 /** The student's answer to the coach's question. It is kept, but it does not change the profile. */
 export function answered(s: Session, itemId: string, answer: string, closing: string): Session {
-  return { ...s, responses: edit(s, itemId, { answer, closing, step: "physics" }) };
+  return { ...s, responses: edit(s, itemId, { answer, closing }) };
 }
 
 export function goTo(s: Session, itemId: string, step: Step): Session {
@@ -89,3 +92,6 @@ export function atCheckpoint(s: Session | null): boolean {
   if (!s) return false;
   return s.done || (shouldStop(s.profile.marginals, ITEMS, answeredIds(s)) && !upcoming(s));
 }
+
+/** May the student see the whole profile? Once the lab is over and the last scenario is closed. */
+export const isReady = (s: Session | null): boolean => !s?.open && atCheckpoint(s);

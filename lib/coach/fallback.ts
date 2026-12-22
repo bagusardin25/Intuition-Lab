@@ -1,7 +1,7 @@
 // Offline coach: answers when no AI provider is configured or all of them fail.
 // It recognises common phrasings only and stays silent when unsure. Because keyword rules misread people more
 // often than an LLM does, its tags are shown to the student but never move the Intuition Profile
-// (see recordExplanation in lib/session.ts). Measured by `npm run eval:tagger`.
+// (see explained in lib/session-state.ts). Measured by `npm run eval:tagger`.
 
 import { getItem } from "@/lib/data/items";
 import type { Code, ExplainRequest, ExplainResult, ExplainTag, ReplyResult } from "@/lib/types";
@@ -224,6 +224,6 @@ export function fallbackExplain(req: ExplainRequest, source: "fallback" | "mock"
 
 /** Offline, nobody reads the answer: say so by pointing to the explanation instead of judging it. */
 export const fallbackClosing = (source: "fallback" | "mock" = "fallback"): ReplyResult => ({
-  reply: "Now compare your answer with the physics below.",
+  reply: "Now open the explanation and compare it with your answer.",
   source,
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextGuess, statuses, verdict, type Status, type Verdict } from "@/lib/guess";
+import { nextGuess, opened, statuses, verdict, type Status, type Verdict } from "@/lib/guess";
 import * as state from "@/lib/session-state";
 import type { Code, Confidence, ExplainResult, Marginals, Response, Session, Slip } from "@/lib/types";
 
@@ -12,8 +12,8 @@ const fresh = () => state.newSession("s");
 
 /** One scenario from the pick to "Next". No reason means the student skipped it. */
 function play(s: Session, itemId: string, optionId: string, reason: ExplainResult | null, confidence: Confidence = 3): Session {
-  const picked = state.predict(s, itemId, optionId, confidence);
-  return state.leave(reason ? state.explained(picked, itemId, "because", reason) : state.goTo(picked, itemId, "physics"));
+  const picked = state.predict(s, itemId, optionId, confidence, reason ? "because" : undefined);
+  return state.leave(state.goTo(reason ? state.explained(picked, itemId, reason) : picked, itemId, "explained"));
 }
 
 /** The same session with other percentages. An intuition that is not named gets 5 %. */
@@ -164,9 +164,19 @@ describe("the guess about the next scenario", () => {
   });
 });
 
+describe("the guesses a student has opened", () => {
+  it("starts with the result of the scenario, not with the locked answer", () => {
+    const sealed = play(fresh(), "brokenString", "B", null);
+    const locked = state.predict(sealed, "curvedTube", "B", 2);
+    const result = state.goTo(locked, "curvedTube", "reveal");
+    const codes = (s: Session) => opened(s).map((x) => x.code);
+    expect([sealed, locked, result, state.goTo(result, "curvedTube", "explained"), state.leave(result)].map(codes)).toEqual([[], [], ["I5"], ["I5"], ["I5"]]);
+  });
+});
+
 describe("verdict", () => {
   const slip = (kind: Slip["kind"]): Slip => ({ itemId: "curvedTube", code: "I5", kind, optionIds: ["B"], p: 0.6, chance: 1 / 3, sealedAt: 0 });
-  const answer = (optionId: string, explain?: ExplainResult, step: Response["step"] = "physics"): Response => ({ itemId: "curvedTube", optionId, confidence: 2, explain, step, ts: 0 });
+  const answer = (optionId: string, explain?: ExplainResult, explanation = explain && "because"): Response => ({ itemId: "curvedTube", optionId, confidence: 2, explanation, explain, step: "watch", ts: 0 });
 
   const cases: [string, Slip["kind"], Response | undefined, Verdict | null][] = [
     ["from picks: a matching pick", "A", answer("B"), "hit"],
@@ -179,7 +189,7 @@ describe("verdict", () => {
     ["from a reason: another pick, reason skipped", "B", answer("A"), "not decided"],
     ["from a reason: another pick, reason read offline", "B", answer("A", { ...wrong("I5"), source: "fallback" }), "not decided"],
     ["no answer yet", "A", undefined, null],
-    ["from a reason: the reason is still to come", "B", answer("A", undefined, "reason"), null],
+    ["from a reason: the coach is still reading", "B", answer("A", undefined, "because"), null],
   ];
   it.each(cases)("%s", (_, kind, response, expected) => {
     expect(verdict(slip(kind), response)).toBe(expected);

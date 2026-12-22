@@ -9,21 +9,18 @@ export function ConfirmButton({
   question,
   confirmLabel,
   onConfirm,
-  skip,
   variant,
 }: {
   children: React.ReactNode;
   question: string;
   confirmLabel: string;
   onConfirm: () => void;
-  /** nothing to lose: act at once */
-  skip?: boolean;
   variant: ButtonVariant;
 }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button variant={variant} onClick={() => (skip ? onConfirm() : setAsking(true))}>
+      <Button variant={variant} onClick={() => setAsking(true)}>
         {children}
       </Button>
     );

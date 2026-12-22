@@ -10,7 +10,6 @@ export function LandingDemo() {
     <figure className="overflow-hidden rounded-card border-2 border-ink bg-stage">
       <SimCanvas
         item={DEMO_ITEM}
-        mode="loop"
         selectedId="B"
         label="Looping demo, seen from the side: a ball swings on a string. The run pauses at the top of the swing, where the string is cut. A student predicts the ball flies on the way it was swinging (amber dashed path). Then the real physics plays: it drops straight down (white marks)."
       />

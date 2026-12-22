@@ -12,7 +12,7 @@ const NAV = [
 export function SiteHeader() {
   const path = usePathname();
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-ink/10 bg-paper/92 backdrop-blur-[6px]">
+    <header className={`sticky top-0 z-30 border-b-2 border-ink/10 bg-paper/92 backdrop-blur-[6px] ${path === "/lab" ? "max-lg:hidden" : ""}`}>
       <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" className="flex min-h-11 items-center gap-2">
           <Mark />
@@ -39,6 +39,15 @@ export function SiteHeader() {
         </nav>
       </div>
     </header>
+  );
+}
+
+/** The way out of the lab on phones, where the lab's own bar takes the place of the site header. */
+export function HomeLink() {
+  return (
+    <Link href="/" aria-label="Intuition Lab, home" className="-ml-2 grid size-11 shrink-0 place-items-center lg:hidden">
+      <Mark />
+    </Link>
   );
 }
 

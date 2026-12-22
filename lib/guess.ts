@@ -27,15 +27,21 @@ const coachRead = (r: Response): ExplainResult | null => (r.explain?.source === 
 /** The intuitions the AI coach heard in a reason. */
 const heard = (r: Response): Code[] => coachRead(r)?.tags.filter((t) => t.p >= TAG_THRESHOLD).map((t) => t.code) ?? [];
 
-/** Did the guess come true? null while the answer, or a reason that could still decide it, is missing. */
+/** Did the guess come true? null while the answer, or the coach's reading of a reason that could still decide it, is missing. */
 export function verdict(slip: Slip, r: Response | undefined): Verdict | null {
   if (!r) return null;
   if (slip.optionIds.includes(r.optionId)) return "hit";
   if (slip.kind === "A") return "missed";
   if (heard(r).includes(slip.code)) return "hit";
-  if (!r.explain && r.step === "reason") return null;
+  if (r.explanation && !r.explain) return null;
   return coachRead(r) ? "missed" : "not decided";
 }
+
+/**
+ * The guesses the student has opened: the result of their scenario has been shown. An intuition no opened guess is about
+ * stays unnamed, and without its percentage, until the whole profile is ready (isReady in lib/session-state.ts).
+ */
+export const opened = (s: Session): Slip[] => s.slips.filter((x) => s.responses.some((r) => r.itemId === x.itemId && r.step !== "watch"));
 
 export function statuses(s: Session): Record<Code, Status> {
   const suspected = new Set<Code>(); // whatever the percentage: heard in a reason, or back after being cleared

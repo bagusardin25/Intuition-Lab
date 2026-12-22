@@ -4,7 +4,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import * as state from "@/lib/session-state";
-import type { Confidence, ExplainResult, Session } from "@/lib/types";
+import type { Confidence, ExplainResult, Session, Step } from "@/lib/types";
 
 const KEY = "il:session:v2";
 /** Sessions from before guesses were sealed. Never read, only removed, because they hold what a student wrote. */
@@ -84,11 +84,12 @@ function change(f: (s: Session) => Session, id?: string) {
 
 const actions = {
   reset: () => write(newSession()),
-  predict: (itemId: string, optionId: string, confidence: Confidence) => write(state.predict(read() ?? newSession(), itemId, optionId, confidence)),
+  predict: (itemId: string, optionId: string, confidence: Confidence, explanation?: string) =>
+    write(state.predict(read() ?? newSession(), itemId, optionId, confidence, explanation)),
   // `id`: the session the text was sent from, so a late reply cannot land in a session started since
-  explained: (id: string, itemId: string, text: string, result: ExplainResult) => change((s) => state.explained(s, itemId, text, result), id),
+  explained: (id: string, itemId: string, result: ExplainResult) => change((s) => state.explained(s, itemId, result), id),
   answered: (id: string, itemId: string, answer: string, closing: string) => change((s) => state.answered(s, itemId, answer, closing), id),
-  showPhysics: (itemId: string) => change((s) => state.goTo(s, itemId, "physics")),
+  goTo: (itemId: string, step: Step) => change((s) => state.goTo(s, itemId, step)),
   next: () => change(state.leave),
   finish: () => change(state.finish),
 };
@@ -102,6 +103,7 @@ export function useLabSession() {
       count,
       nextItemId: state.nextItemId(session),
       checkpoint: state.atCheckpoint(session),
+      ready: state.isReady(session),
       ...actions,
     };
   }, [session]);
