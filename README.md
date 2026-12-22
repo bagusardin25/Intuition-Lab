@@ -99,10 +99,11 @@ npm run dev            # http://localhost:3000
 | `npm run verify` | Typecheck, lint, tests and production build |
 | `npm run eval` | Simulated-learner evaluation, no key needed |
 | `npm run eval:tagger` | Coach evaluation; calls the API when a key is set |
+| `npm run study` | Totals of the test with real people. The files stay private: no sentence and no code is written out |
 
 ## Limits and privacy
 
-- **Not tested in class yet.** A two-week pilot is [planned](https://intuition-lab-sigma.vercel.app/method#pilot).
+- **Not tested in class yet.** A two-week pilot is [planned](https://intuition-lab-sigma.vercel.app/method#pilot). A small test with adults comes first. Its [plan](https://intuition-lab-sigma.vercel.app/method#study) was written before anyone took part.
 - **The starting averages are assumptions** informed by the literature, not measured rates.
 - **"Confirmed" means that one guess came true**, not that you always think this way. People reason differently in different situations.
 - **One passed test is no proof** that an idea is gone. No student has taken the challenge or a new test yet, and the simulated learners skip both, so nothing shows yet that they help.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GuessSlip } from "@/components/GuessSlip";
 import { Evaluation } from "@/components/method/Evaluation";
+import { StudyPlan } from "@/components/method/StudyPlan";
 import { Reveal } from "@/components/Reveal";
 import { ButtonLink, Card, SampleTag, Stamp } from "@/components/ui";
 import { ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
@@ -87,6 +88,7 @@ export default function MethodPage() {
           ["#physics", "The physics"],
           ["#evaluation", "Evaluation"],
           ["#limits", "Limits"],
+          ["#study", "First test"],
           ["#pilot", "Pilot plan"],
           ["#sources", "Sources"],
         ].map(([href, label]) => (
@@ -261,7 +263,11 @@ export default function MethodPage() {
         </ul>
       </Section>
 
-      <Section id="pilot" eyebrow="07" title="Pilot plan (proposed, not run)">
+      <Section id="study" eyebrow="07" title="First test with real people (planned, not run)">
+        <StudyPlan />
+      </Section>
+
+      <Section id="pilot" eyebrow="08" title="Pilot plan (proposed, not run)">
         <p>
           Two weeks in an intro physics class or tutoring program. Pre/post conceptual test using items that are not in
           the lab’s bank. A comparison group uses the same simulations without predictions or the profile. Anonymous
@@ -273,10 +279,11 @@ export default function MethodPage() {
         </p>
       </Section>
 
-      <Section id="sources" eyebrow="08" title="Sources">
+      <Section id="sources" eyebrow="09" title="Sources">
         <ul className="space-y-2 text-[15px]">
           <li>Hestenes, Wells &amp; Swackhamer (1992). Force Concept Inventory. <em>The Physics Teacher</em> 30, 141–158 (Table II).</li>
           <li>Hake (1998). Interactive-engagement versus traditional methods. <em>Am. J. Phys.</em> 66(1), 64–74.</li>
+          <li>Newcombe (1998). Two-sided confidence intervals for the single proportion. <em>Statistics in Medicine</em> 17, 857–872.</li>
           <li>Bastani et al. (2025). Generative AI without guardrails can harm learning. <em>PNAS</em> 122(26). doi:10.1073/pnas.2422633122</li>
           <li>White &amp; Gunstone (1992). <em>Probing Understanding.</em> Falmer Press.</li>
           <li>Butterfield &amp; Metcalfe (2001). Errors committed with high confidence are hypercorrected. <em>JEP: LMC</em> 27(6).</li>
