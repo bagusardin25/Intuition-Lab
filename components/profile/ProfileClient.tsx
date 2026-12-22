@@ -12,7 +12,7 @@ import type { Code } from "@/lib/types";
 
 export function ProfileClient() {
   const hydrated = useHydrated();
-  const { session, reset } = useLabSession();
+  const { session, reset, checkpoint } = useLabSession();
 
   if (!hydrated) {
     return (
@@ -139,7 +139,7 @@ export function ProfileClient() {
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6">
         <Link href="/lab" className="btn-primary">
-          {answered.size < ITEMS.length ? "Keep practising" : "Back to the lab"}
+          {checkpoint ? "Back to the lab" : "Keep practising"}
         </Link>
         <ConfirmButton question={`Erase ${count(session.responses.length, "prediction")}?`} confirmLabel="Erase" onConfirm={reset} className="btn-secondary">
           Start over

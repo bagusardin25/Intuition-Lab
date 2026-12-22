@@ -4,16 +4,17 @@
 import { FIRST_ITEM_ID, ITEMS, getItem } from "@/lib/data/items";
 import { priorMarginals } from "@/lib/data/misconceptions";
 import { family, selectNext, shouldStop, updateWithExplanation, updateWithPrediction } from "@/lib/engine";
+import { nextGuess, type Guess } from "@/lib/guess";
 import type { Confidence, ExplainResult, HistoryEntry, Marginals, Response, Session, Step } from "@/lib/types";
 
 export function newSession(id: string): Session {
-  return { id, startedAt: Date.now(), responses: [], profile: { marginals: priorMarginals(), history: [] }, done: false, open: null };
+  return { id, startedAt: Date.now(), responses: [], profile: { marginals: priorMarginals(), history: [] }, done: false, open: null, slips: [] };
 }
 
 export function isSession(s: unknown): s is Session {
   if (!s || typeof s !== "object") return false;
   const x = s as Session;
-  return Array.isArray(x.responses) && !!x.profile && Array.isArray(x.profile.history) && typeof x.profile.marginals === "object";
+  return Array.isArray(x.responses) && Array.isArray(x.slips) && !!x.profile && Array.isArray(x.profile.history) && typeof x.profile.marginals === "object";
 }
 
 const edit = (s: Session, itemId: string, change: Partial<Response>): Response[] =>
@@ -60,22 +61,31 @@ export function goTo(s: Session, itemId: string, step: Step): Session {
   return { ...s, responses: edit(s, itemId, { step }) };
 }
 
-export const leave = (s: Session): Session => ({ ...s, open: null });
+/** "Next": the lab seals its guess about the coming scenario before that scenario shows. */
+export function leave(s: Session): Session {
+  const guess = s.open ? nextGuess(s) : null; // a second press of "Next" seals nothing more
+  return { ...s, open: null, slips: guess ? [...s.slips, { ...guess, sealedAt: Date.now() }] : s.slips };
+}
+
 export const finish = (s: Session): Session => ({ ...s, open: null, done: true });
-export const keepGoing = (s: Session): Session => ({ ...s, done: false, extended: true });
 
 export const answeredIds = (s: Session | null) => new Set(s?.responses.map((r) => r.itemId) ?? []);
 
-/** The scenario to predict next, or null when all are done. */
+/** The guess already sealed for a scenario that is not answered yet, or the one "Next" would seal. */
+function upcoming(s: Session): Guess | null {
+  const ids = answeredIds(s);
+  return s.slips.find((x) => !ids.has(x.itemId)) ?? nextGuess(s);
+}
+
+/** The scenario to predict next, or null when all are done. A guess decides it when the lab can make one. */
 export function nextItemId(s: Session | null): string | null {
   const last = s?.responses.at(-1);
   if (!s || !last) return FIRST_ITEM_ID;
-  return selectNext(s.profile.marginals, ITEMS, answeredIds(s), { lastFamily: family(getItem(last.itemId)) })?.id ?? null;
+  return upcoming(s)?.itemId ?? selectNext(s.profile.marginals, ITEMS, answeredIds(s), { lastFamily: family(getItem(last.itemId)) })?.id ?? null;
 }
 
-/** Has the lab seen enough? True at the end of the bank, or at the stopping rule unless the student chose to go on. */
+/** Is the lab over? At the full number of predictions, or earlier when the profile is clear and there is nothing left to guess. */
 export function atCheckpoint(s: Session | null): boolean {
   if (!s) return false;
-  const ids = answeredIds(s);
-  return s.done || ids.size >= ITEMS.length || (!s.extended && shouldStop(s.profile.marginals, ITEMS, ids));
+  return s.done || (shouldStop(s.profile.marginals, ITEMS, answeredIds(s)) && !upcoming(s));
 }

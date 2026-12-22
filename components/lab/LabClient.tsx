@@ -214,8 +214,7 @@ export function LabClient() {
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-stage-text">
               {uncertain === 0
                 ? `${count(lab.count, "prediction")} gave a clear picture of every intuition.`
-                : `After ${count(lab.count, "prediction")}, ${count(uncertain, "intuition")} ${uncertain > 1 ? "are" : "is"} still uncertain.`}{" "}
-              {lab.remaining > 0 && `You can see your profile now, or do more of the ${ITEMS.length} scenarios to sharpen it.`}
+                : `After ${count(lab.count, "prediction")}, ${count(uncertain, "intuition")} ${uncertain > 1 ? "are" : "is"} still uncertain.`}
             </p>
             {flagged.length > 0 && (
               <div className="mt-6">
@@ -241,17 +240,6 @@ export function LabClient() {
               >
                 See my profile
               </button>
-              {lab.remaining > 0 && (
-                <button
-                  className="btn border border-stage-line text-flash hover:border-flash"
-                  onClick={() => {
-                    lab.keepGoing();
-                    toTop();
-                  }}
-                >
-                  Keep going ({count(lab.remaining, "more scenario")})
-                </button>
-              )}
               {restartButton("Start over", "btn text-stage-text hover:text-flash")}
             </div>
           </section>
@@ -265,7 +253,7 @@ export function LabClient() {
   const correct = choice === item.correctOptionId;
   const diagnosed = !correct && chosen ? chosen.signature.map((c) => MISCONCEPTIONS[c].name) : [];
   const position = response ? lab.count : lab.count + 1;
-  const planned = position <= DEFAULT_STOP.maxItems ? DEFAULT_STOP.maxItems : ITEMS.length;
+  const planned = DEFAULT_STOP.maxItems;
   const choiceMoves = profileMoves(fromChoice);
   const reasonMoves = profileMoves(fromReason);
   const busy = waiting?.itemId === item.id ? waiting : null;

@@ -274,6 +274,20 @@ export interface Profile {
   history: HistoryEntry[];
 }
 
+/** A guess about one intuition, written down before the student sees the scenario it is about. */
+export interface Slip {
+  itemId: string;
+  code: Code;
+  /** where the suspicion came from: the student's picks (A) or a reason (B). Only A is judged by the pick alone. */
+  kind: "A" | "B";
+  /** every option that fits the intuition */
+  optionIds: string[];
+  /** the lab's probability that the student picks one of them, and that of a random pick */
+  p: number;
+  chance: number;
+  sealedAt: number;
+}
+
 export interface Session {
   id: string;
   startedAt: number;
@@ -282,6 +296,6 @@ export interface Session {
   done: boolean;
   /** the scenario still on screen: predicted, but "Next" not pressed yet, so a reload can return to it */
   open?: string | null;
-  /** the student chose to go on after the lab suggested stopping */
-  extended?: boolean;
+  /** every guess so far, the last one possibly about a scenario that is not answered yet */
+  slips: Slip[];
 }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS } from "@/lib/data/items";
 import * as state from "@/lib/session-state";
 import type { ExplainResult, Session } from "@/lib/types";
 
@@ -36,11 +35,9 @@ describe("a reload in the middle of a scenario", () => {
     expect(reason.after.CF).toBeGreaterThan(choice.before.CF); // the right answer did not cancel the wrong reason
   });
 
-  it("reads sessions stored before steps existed", () => {
-    const { open, ...old } = start();
-    expect(open).toBe("brokenString");
-    expect(state.isSession(old)).toBe(true);
-    expect(state.nextItemId(old)).not.toBe("brokenString");
+  it("ignores a session stored before guesses were sealed", () => {
+    expect(state.isSession(start())).toBe(true);
+    expect(state.isSession({ ...start(), slips: undefined })).toBe(false);
   });
 });
 
@@ -63,14 +60,42 @@ describe("checkpoint", () => {
     return s;
   };
 
-  it("comes after eight scenarios, can be passed, and returns after the last one", () => {
+  it("comes after eight scenarios, with no guess left open", () => {
     expect(state.atCheckpoint(play(4))).toBe(false);
     const eight = play(8);
     expect(state.atCheckpoint(eight)).toBe(true);
-    const on = state.keepGoing(eight);
-    expect(state.atCheckpoint(on)).toBe(false);
-    const all = play(ITEMS.length - 8, on);
-    expect(state.nextItemId(all)).toBeNull();
-    expect(state.atCheckpoint(all)).toBe(true);
+    expect(eight.slips.length).toBeGreaterThan(0);
+    expect(eight.slips.filter((x) => !state.answeredIds(eight).has(x.itemId))).toEqual([]);
+  });
+
+  it("waits while the lab can still make a guess", () => {
+    const five = ["brokenString", "dropRace", "tableEdge", "spaceProbe", "cartCrash"].reduce((s, id) => state.leave(state.predict(s, id, "A", 3)), state.newSession("s"));
+    // A clear profile, and "force keeps it moving" was tested twice: without a guess to make, the lab stops here.
+    const marginals = { I3: 0.05, I5: 0.05, CF: 0.05, G3: 0.05, G5: 0.05, AF2: 0.9, CI: 0.05, AR1: 0.05 };
+    const clear: Session = { ...five, profile: { ...five.profile, marginals } };
+    expect(state.atCheckpoint(clear)).toBe(false);
+    expect(state.nextItemId(clear)).toBe("puckForces");
+    const guessed: Session = { ...clear, slips: [{ itemId: "spaceProbe", code: "AF2", kind: "A", optionIds: ["D"], p: 0.7, chance: 0.25, sealedAt: 0 }] };
+    expect(state.atCheckpoint(guessed)).toBe(true);
+  });
+});
+
+describe("a guess sealed before the next scenario", () => {
+  const reasoned = (result: ExplainResult) => state.explained(start(), "brokenString", "centrifugal force", result);
+
+  it("is written down when the student presses Next, and a reload keeps it", () => {
+    const now = Date.now();
+    expect(reasoned(heard).slips).toEqual([]);
+    const s = reload(state.leave(reasoned(heard)));
+    expect(s.slips).toMatchObject([{ itemId: "curvedTube", code: "CF", kind: "B", optionIds: ["C"] }]);
+    expect(s.slips[0].sealedAt).toBeGreaterThanOrEqual(now);
+    expect(state.nextItemId(s)).toBe("curvedTube");
+  });
+
+  it("is written once when Next is pressed twice", () => {
+    const two: ExplainResult = { ...heard, tags: [{ code: "CF", p: 0.9 }, { code: "I5", p: 0.9 }] };
+    const once = state.leave(reasoned(two));
+    expect(once.slips).toHaveLength(1);
+    expect(state.leave(once).slips).toEqual(once.slips);
   });
 });

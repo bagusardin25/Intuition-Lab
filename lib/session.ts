@@ -3,11 +3,12 @@
 // Lab session state: responses + Bayesian profile, persisted in localStorage (no personal data).
 
 import { useMemo, useSyncExternalStore } from "react";
-import { ITEMS } from "@/lib/data/items";
 import * as state from "@/lib/session-state";
 import type { Confidence, ExplainResult, Session } from "@/lib/types";
 
-const KEY = "il:session:v1";
+const KEY = "il:session:v2";
+/** Sessions from before guesses were sealed. Never read, only removed, because they hold what a student wrote. */
+const OLD_KEY = "il:session:v1";
 
 const makeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
 
@@ -41,6 +42,7 @@ function read(): Session | null {
 function write(s: Session | null) {
   current = s;
   try {
+    window.localStorage.removeItem(OLD_KEY);
     if (s) window.localStorage.setItem(KEY, JSON.stringify(s));
     else window.localStorage.removeItem(KEY);
   } catch {
@@ -89,7 +91,6 @@ const actions = {
   showPhysics: (itemId: string) => change((s) => state.goTo(s, itemId, "physics")),
   next: () => change(state.leave),
   finish: () => change(state.finish),
-  keepGoing: () => change(state.keepGoing),
 };
 
 export function useLabSession() {
@@ -101,7 +102,6 @@ export function useLabSession() {
       count,
       nextItemId: state.nextItemId(session),
       checkpoint: state.atCheckpoint(session),
-      remaining: ITEMS.length - count,
       ...actions,
     };
   }, [session]);
