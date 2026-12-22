@@ -37,16 +37,16 @@ After up to eight predictions, your profile shows which of eight common intuitio
 
 ### It catches the right answer with the wrong reason
 
-This student predicted correctly, so "Pushed outward" first dropped to 11%. Then the reason gave the idea away, and it rose to 88%: a right answer does not hide a wrong reason.
+In this example, which we played ourselves, the prediction was right, so "Pushed outward" first dropped from 88% to 54%. Then the reason gave the idea away, and it rose to 95%: a right answer does not hide a wrong reason. The lab had seen it coming: it sealed its guess before the scenario began.
 
 <div align="center">
-<img src="docs/screenshots/coach.png" width="760" alt="The student wrote: the centrifugal force and the speed balance out so it ends up going straight. The AI coach asks what is still pushing or pulling the ball sideways once the string is gone, and the profile moves Pushed outward from 11% to 88%.">
+<img src="docs/screenshots/coach.png" width="640" alt="The prediction, a straight line out of the tube, matched. The lab's sealed guess, that the idea Pushed outward would show up again in the pick or in the reason, is stamped confirmed. The reason reads: the centrifugal force pushes it out while its speed carries it on, so it comes out straight. The AI coach asks what is still touching the marble or pulling it sideways once it is out of the tube, and the profile moves Pushed outward from 54% to 95%.">
 </div>
 
 ### It ends with ideas to work on, not a score
 
 <div align="center">
-<img src="docs/screenshots/profile.png" width="600" alt="An intuition profile after eight predictions. Pushed outward is at 95% after two pieces of evidence and named as worth upgrading. Motion runs out is at 78% after one, Bigger pushes harder at 55% after two.">
+<img src="docs/screenshots/profile.png" width="600" alt="The profile of the same example after eight predictions. Pushed outward is confirmed at 95%, still there in one new test, and named as worth upgrading. Motion runs out is suspected at 86%. Last push wins shows no sign, at 15%.">
 </div>
 
 ## Does it work?
@@ -57,7 +57,7 @@ This student predicted correctly, so "Pushed outward" first dropped to 11%. Then
 We gave 4,000 simulated learners a known set of intuitions. **After eight predictions, the profile judged 81% of them correctly**, up from 59% before the first one.
 
 <div align="center">
-<img src="docs/screenshots/evaluation.png" width="640" alt="Line chart: the share of intuitions judged correctly rises from 59% with no predictions to 81% after eight. The adaptive order is slightly above the fixed and random orders.">
+<img src="docs/screenshots/evaluation.png" width="640" alt="Line chart: the share of intuitions judged correctly rises from 59% with no predictions to 81% after eight. At eight, the adaptive and fixed orders are level and the random order is slightly lower.">
 </div>
 
 | Question | Result |
