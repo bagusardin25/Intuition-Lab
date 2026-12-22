@@ -8,12 +8,14 @@ export function ConfirmButton({
   children,
   question,
   confirmLabel,
+  keepLabel = "Keep",
   onConfirm,
   variant,
 }: {
   children: React.ReactNode;
   question: string;
   confirmLabel: string;
+  keepLabel?: string;
   onConfirm: () => void;
   variant: ButtonVariant;
 }) {
@@ -38,7 +40,7 @@ export function ConfirmButton({
         {confirmLabel}
       </Button>
       <Button variant="ghost" autoFocus onClick={() => setAsking(false)}>
-        Keep
+        {keepLabel}
       </Button>
     </span>
   );

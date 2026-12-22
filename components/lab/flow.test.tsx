@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Checkpoint } from "@/components/lab/Checkpoint";
 import { EMPTY_DRAFT, Scenario } from "@/components/lab/Scenario";
+import { StudyConsent, StudyExport } from "@/components/lab/Study";
 import { ProfileView } from "@/components/profile/ProfileClient";
 import { CHALLENGES } from "@/lib/data/challenges";
 import { ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
@@ -488,5 +489,57 @@ describe("the profile", () => {
     expect(row(view(cleared()), "I5")).toMatch(/cleared/);
     for (const html of [view(cleared()), ready(cleared())]) expect(row(html, "I5")).not.toMatch(/\d%/);
     for (const c of CODES) expect(row(view(confirmed()), c)).not.toMatch(/likely|leaning|unsure|possible/);
+  });
+});
+
+describe("the test with real people", () => {
+  const consent = (change: Partial<ComponentProps<typeof StudyConsent>> = {}) => renderToStaticMarkup(<StudyConsent trial={false} stored={0} onAgree={nothing} {...change} />);
+  const taking = (trial = false): Session => ({ ...state.finish(guessed()), id: "0000003f9a1c", study: { trial } });
+  const end = (session: Session) =>
+    renderToStaticMarkup(<Checkpoint session={session} onFinish={nothing} restart={null} study={session.study && <StudyExport session={session} onSaved={nothing} />} />);
+
+  it("starts only for adults who do not study physics and who agree", () => {
+    const html = consent();
+    const boxes = elements(html, "label").filter((l) => l.includes('type="checkbox"'));
+    expect(boxes.every((b) => b.includes(' required=""'))).toBe(true);
+    expect(boxes.map(say)).toEqual([expect.stringMatching(/18 or older/), expect.stringMatching(/not studying or teaching physics/), expect.stringMatching(/I agree/)]);
+    // the browser says which box is missing, which a switched-off button would not
+    expect(isOff(html, "Agree and start")).toBe(false);
+  });
+
+  it("says before the start where the sentences go, what is kept and how to stop", () => {
+    for (const x of [/Claude, an AI service by Anthropic/, /your pick and how sure you were/, /Leave out names/, /random code/, /totals only/, /stop at any time/]) expect(say(consent())).toMatch(x);
+  });
+
+  it("does not give away that the lab will guess, and names no intuition", () => {
+    expect(say(consent()).replaceAll("Intuition Lab", "")).not.toMatch(/guess|slip|intuition/i);
+    expect(named(consent())).toEqual([]);
+  });
+
+  it("warns before it replaces predictions that are already in this browser", () => {
+    expect(say(consent())).not.toMatch(/erases/);
+    expect(say(consent({ stored: 1 }))).toMatch(/erases the 1 prediction stored in this browser/);
+    expect(say(consent({ stored: 3 }))).toMatch(/erases the 3 predictions stored in this browser/);
+  });
+
+  it("marks a trial run at the start and at the end", () => {
+    const tag = /Trial run, not counted/;
+    expect([consent({ trial: true }), end(taking(true))].map((html) => tag.test(say(html)))).toEqual([true, true]);
+    expect([consent(), end(taking())].map((html) => tag.test(say(html)))).toEqual([false, false]);
+  });
+
+  it("ends with the file and its code, before the profile", () => {
+    const text = say(end(taking()));
+    expect(text).toMatch(/3F9A1C/);
+    const places = ["Save my file", "Copy as text", "See my profile"].map((x) => text.indexOf(x));
+    expect(places[0]).toBeGreaterThan(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(button(end(state.finish(guessed())), "Save my file")).toBeUndefined();
+  });
+
+  it("cannot be erased on the profile page, where the file is out of sight", () => {
+    const page = (session: Session) => renderToStaticMarkup(<ProfileView session={session} onReset={nothing} />);
+    expect(button(page(taking()), "Start over")).toBeUndefined();
+    expect(button(page(state.finish(guessed())), "Start over")).toBeDefined();
   });
 });

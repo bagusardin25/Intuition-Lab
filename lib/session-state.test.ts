@@ -31,6 +31,15 @@ describe("a reload in the middle of a scenario", () => {
     expect(state.leave(s).open).toBeNull();
   });
 
+  it("remembers when the explanation was opened, and nothing before that", () => {
+    const now = Date.now();
+    const result = state.goTo(start(), "brokenString", "reveal");
+    expect(result.responses[0].explainedAt).toBeUndefined();
+    const open = reload(state.goTo(result, "brokenString", "explained"));
+    expect(open.responses[0].explainedAt).toBeGreaterThanOrEqual(now);
+    expect(reload(state.leave(open)).responses[0].explainedAt).toBe(open.responses[0].explainedAt);
+  });
+
   it("keeps the change each piece of evidence made", () => {
     const s = reload(state.explained(start(), "brokenString", heard));
     const [choice, reason] = s.profile.history;

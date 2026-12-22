@@ -7,8 +7,11 @@ import { statuses } from "@/lib/guess";
 import { count } from "@/lib/text";
 import type { Session } from "@/lib/types";
 
-/** "Profile ready": the first screen that may name every intuition. Only a guess that came true is called worth a closer look. */
-export function Checkpoint({ session, onFinish, restart }: { session: Session; onFinish: () => void; restart: React.ReactNode }) {
+/**
+ * "Profile ready": the first screen that may name every intuition. Only a guess that came true is called worth a closer look.
+ * `study`: the last step of the test with real people, which comes before the profile.
+ */
+export function Checkpoint({ session, onFinish, restart, study }: { session: Session; onFinish: () => void; restart: React.ReactNode; study?: React.ReactNode }) {
   const m = session.profile.marginals;
   const status = statuses(session);
   const confirmed = MISCONCEPTION_LIST.filter((mc) => status[mc.code] === "confirmed").sort((a, b) => m[b.code] - m[a.code]);
@@ -44,8 +47,9 @@ export function Checkpoint({ session, onFinish, restart }: { session: Session; o
           ) : (
             suspected > 0 && <p className="mt-6 font-semibold text-you">{count(suspected, "intuition")} suspected, not confirmed yet.</p>
           )}
+          {study}
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button variant="flash" onClick={onFinish}>
+            <Button variant={study ? "ghost" : "flash"} onClick={onFinish}>
               See my profile
             </Button>
             {restart}

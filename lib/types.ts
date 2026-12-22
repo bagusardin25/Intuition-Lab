@@ -265,7 +265,9 @@ export interface Response {
   /** the answer to the new test. It is no prediction of its own: it only decides about the intuition it tests. */
   retest?: Response;
   step: Step;
+  /** when the answer was locked, and when the explanation was opened */
   ts: number;
+  explainedAt?: number;
 }
 
 export type Marginals = Record<Code, number>;
@@ -306,4 +308,6 @@ export interface Session {
   open?: string | null;
   /** every guess so far, the last one possibly about a scenario that is not answered yet */
   slips: Slip[];
+  /** only in the test with real people (lib/study): is it a trial run of the tool, and has its file been saved? */
+  study?: { trial: boolean; saved?: boolean };
 }

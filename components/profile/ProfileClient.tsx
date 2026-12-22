@@ -161,9 +161,12 @@ export function ProfileView({ session, onReset }: { session: Session; onReset: (
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t-2 border-ink/10 pt-6">
         <ButtonLink href="/lab">Back to the lab</ButtonLink>
-        <ConfirmButton question={`Erase ${predictions}?`} confirmLabel="Erase" onConfirm={onReset} variant="secondary">
-          Start over
-        </ConfirmButton>
+        {/* in the test with real people the file is saved, and the session erased, in the lab */}
+        {!session.study && (
+          <ConfirmButton question={`Erase ${predictions}?`} confirmLabel="Erase" onConfirm={onReset} variant="secondary">
+            Start over
+          </ConfirmButton>
+        )}
         <p className="w-full text-sm text-ink-3 sm:ml-auto sm:w-auto">
           Estimates start from assumed averages and use a simple model:{" "}
           <Link href="/method#limits" className="underline underline-offset-2 hover:text-ink">

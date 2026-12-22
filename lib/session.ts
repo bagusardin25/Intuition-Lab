@@ -84,6 +84,9 @@ function change(f: (s: Session) => Session, id?: string) {
 
 const actions = {
   reset: () => write(newSession()),
+  /** the test with real people starts with a session of its own, and remembers when its file has been saved */
+  join: (trial: boolean) => write({ ...newSession(), study: { trial } }),
+  saved: () => change((s) => ({ ...s, study: s.study && { ...s.study, saved: true } })),
   predict: (itemId: string, optionId: string, confidence: Confidence, explanation?: string) =>
     write(state.predict(read() ?? newSession(), itemId, optionId, confidence, explanation)),
   // `id`: the session the text was sent from, so a late reply cannot land in a session started since

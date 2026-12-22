@@ -64,7 +64,8 @@ export function answered(s: Session, itemId: string, answer: string, closing: st
 }
 
 export function goTo(s: Session, itemId: string, step: Step): Session {
-  return { ...s, responses: edit(s, itemId, step === "challenge" ? { step, tried: [] } : { step }) };
+  const change = step === "challenge" ? { step, tried: [] } : step === "explained" ? { step, explainedAt: Date.now() } : { step };
+  return { ...s, responses: edit(s, itemId, change) };
 }
 
 /** One position of the slider in the open challenge. The same one counts once. */
