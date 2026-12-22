@@ -3,7 +3,7 @@ import { GuessSlip } from "@/components/GuessSlip";
 import { Evaluation } from "@/components/method/Evaluation";
 import { Reveal } from "@/components/Reveal";
 import { ButtonLink, Card, SampleTag, Stamp } from "@/components/ui";
-import { ITEMS, getItem } from "@/lib/data/items";
+import { ITEMS, RETEST_ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 import { SUSPECT_AT, nextGuess } from "@/lib/guess";
 import { newSession, predict } from "@/lib/session-state";
@@ -134,8 +134,9 @@ export default function MethodPage() {
         </Card>
         <p className="text-sm text-ink-3">
           Priors are assumed, literature-informed starting points — not measured prevalence. CI groups CI2 (force
-          compromise) and CI3 (last force determines motion). {ITEMS.length} prediction items in 6 scenario families;
-          situations are classic mechanics contexts drawn by us, and no FCI item is reproduced.
+          compromise) and CI3 (last force determines motion). {ITEMS.length} prediction items in 6 scenario families, and{" "}
+          {RETEST_ITEMS.length} more scenarios kept for the new tests, one per family. The situations are classic mechanics
+          contexts drawn by us, and no FCI item is reproduced.
         </p>
       </Section>
 
@@ -174,13 +175,22 @@ export default function MethodPage() {
           <li>
             <span className="text-ink">Words.</span> The profile calls an intuition confirmed only after a sealed guess about
             it came true. Until then the word is suspected. A right answer with a right reason, in a scenario that tests the
-            intuition, clears it.
+            intuition, clears a suspected one. Only a new test can clear a confirmed one.
+          </li>
+          <li>
+            <span className="text-ink">Repair.</span> When a sealed guess about you came true, two optional steps come before the
+            explanation. First you try to make your idea come true with one slider. It cannot: a test runs every position of
+            that slider. Then you can take one new test, a scenario of the same family that the lab has not shown yet. A right
+            answer with a right reason clears the intuition, and your profile says “Not seen in 1 new test”. If the idea is
+            still in your answer or your reason, it stays confirmed. It also stays confirmed when your answer is right but there
+            is no reason the AI coach could judge. A new test changes no percentage.
           </li>
         </ol>
         <SealedGuess />
         <p className="text-sm text-ink-3 [&_.font-mono]:text-xs">
-          Code: <span className="font-mono">lib/engine/index.ts</span>, <span className="font-mono">lib/guess.ts</span> · tests:{" "}
-          <span className="font-mono">lib/engine/engine.test.ts</span>, <span className="font-mono">lib/guess.test.ts</span>
+          Code: <span className="font-mono">lib/engine/index.ts</span>, <span className="font-mono">lib/guess.ts</span>,{" "}
+          <span className="font-mono">lib/data/challenges.ts</span> · tests: <span className="font-mono">lib/engine/engine.test.ts</span>,{" "}
+          <span className="font-mono">lib/guess.test.ts</span>, <span className="font-mono">lib/data/challenges.test.ts</span>
         </p>
       </Section>
 
@@ -242,9 +252,9 @@ export default function MethodPage() {
 
       <Section id="limits" eyebrow="06" title="Honest limits">
         <ul className="list-disc space-y-2 pl-5">
-          <li>Simulated learners show the engine works as designed. They do not show that students learn more.</li>
-          <li>Intuitions are situation-dependent. “Confirmed” means that one guess came true, not that you always think this way.</li>
-          <li>Priors are assumptions. Eight intuitions and twelve items cover a slice of mechanics only.</li>
+          <li>Simulated learners show the engine works as designed. They do not show that students learn more. They never take the challenge or a new test, so nothing shows yet that those help.</li>
+          <li>Intuitions are situation-dependent. “Confirmed” means that one guess came true, not that you always think this way. “Not seen in 1 new test” does not mean that the idea is gone.</li>
+          <li>Priors are assumptions. Eight intuitions, twelve items and six new tests cover a slice of mechanics only.</li>
           <li>The offline coach (used when AI is unavailable) recognises only common phrasings.</li>
           <li>The coach replies in your language. Its replies are checked for giving the answer away, but that check reads English best.</li>
           <li>No real student data has been collected. Your explanation and your answer to the coach, with the scenario and your prediction, are sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>

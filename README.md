@@ -31,7 +31,9 @@ Both reward the right answer. Neither tells a student which idea to fix.
 | **3** | **Watch** | The real physics runs over your prediction. If the lab had a guess about you, you now learn when it was sealed: before you answered. |
 | **4** | **Reveal** | See if your prediction matched, and if the lab's guess came true. The AI coach asks a question back. The explanation opens last, when you ask for it. |
 
-After up to eight predictions, your profile shows which of eight common intuitions the lab confirmed. No sign-up and no grades.
+If the lab's guess came true, two optional steps come before the explanation. First you **try to make your idea come true** with one slider. It never does. Then you can take **one new test**: a fresh scenario that shows whether the idea is still there.
+
+After up to eight predictions, your profile shows which of eight common intuitions the lab confirmed, and what the new tests said about them. No sign-up and no grades.
 
 ### It catches the right answer with the wrong reason
 
@@ -74,6 +76,8 @@ Raw results: [profile](evidence/eval-report.json) · [coach](evidence/tagger-eva
 
 Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. If the lab suspects an idea, it seals a guess about your next answer, and the next scenario puts that guess to the test. If not, it picks the scenario that will teach it the most about you.
 
+Only a new test can clear a confirmed idea, and it takes a right answer with a right reason. A new test never changes the percentages.
+
 | Part | What it does | Code |
 |---|---|---|
 | **Physics** | Adds up the forces every millisecond (4th-order Runge-Kutta). Nothing is a pre-drawn animation | [`lib/physics`](lib/physics) |
@@ -101,7 +105,8 @@ npm run dev            # http://localhost:3000
 - **Not tested in class yet.** A two-week pilot is [planned](https://intuition-lab-sigma.vercel.app/method#pilot).
 - **The starting averages are assumptions** informed by the literature, not measured rates.
 - **"Confirmed" means that one guess came true**, not that you always think this way. People reason differently in different situations.
-- **Twelve scenarios** cover only a slice of mechanics.
+- **One passed test is no proof** that an idea is gone. No student has taken the challenge or a new test yet, and the simulated learners skip both, so nothing shows yet that they help.
+- **Twelve scenarios and six new tests** cover only a slice of mechanics.
 - **Predictions and the profile stay in your browser.** Your reason and your answer to the coach, with the scenario and prediction, go to Anthropic's API for the coach's reply. The app stores no personal data.
 
 <details>
