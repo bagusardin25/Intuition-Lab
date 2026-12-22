@@ -17,7 +17,8 @@ const span = (shares: number[], join: string) => `${pct(Math.min(...shares))}${j
 
 const [matched, ...stress] = report.conditions;
 const { before, after } = matched.labels;
-const { hit, chance } = matched.guessesFromPicks;
+const { hit, chance, stated } = matched.guessesFromPicks;
+const others = (share: (c: (typeof stress)[number]) => number) => span(stress.map(share), "-");
 const profile = matched.accuracy.adaptive;
 const coach = tagger.claude.test;
 const versusFixed = (id: string) =>
@@ -25,14 +26,16 @@ const versusFixed = (id: string) =>
 
 describe("the README", () => {
   it.each([
-    `in six groups of simulated learners, ${span(report.conditions.map((c) => c.guessesFromPicks.hit), "-")} of those guesses came true. A random pick gets about ${pct(chance)}%.`,
-    `${pct(hit)}% of the sealed guesses came true for simulated learners who follow the rules the lab assumes, and ${span(stress.map((c) => c.guessesFromPicks.hit), " to ")} in five groups`,
-    `**${pct(after.precision)}%** of the time, and ${span(stress.map((c) => c.labels.after.precision), "-")} in the five groups`,
-    `**${pct(after.recall)}%**, because a guess has to come true first. Naming every idea at 60% or more would find ${pct(before.recall)}%, and be wrong more than twice as often`,
-    `${pct(after.falseLabel)}% of them. Without the guess it would be ${pct(before.falseLabel)}%`,
-    `It finds ${pct(coach.recall)}% of the ideas, and ${pct(coach.precision)}% of those it names are there. It accused no one in ${coach.controls} sentences`,
+    `In six groups of these simulated learners, ${span(report.conditions.map((c) => c.guessesFromPicks.hit), "-")} of the guesses came true. A random pick gets about ${pct(chance)}%.`,
+    `${pct(hit)}% of the sealed guesses came true for simulated learners as the lab assumes them, and ${span(stress.map((c) => c.guessesFromPicks.hit), " to ")} in five groups`,
+    `and ${pct(chance)}% on average.`,
+    `| When the lab confirms an idea, it is there | **${pct(after.precision)}%** | ${others((c) => c.labels.after.precision)} | ${pct(before.precision)}% |`,
+    `| Ideas it confirms, out of all there are | **${pct(after.recall)}%** | ${others((c) => c.labels.after.recall)} | ${pct(before.recall)}% |`,
+    `| Learners with no wrong idea who get one confirmed | **${pct(after.falseLabel)}%** | ${others((c) => c.labels.after.falseLabel)} | ${pct(before.falseLabel)}% |`,
+    `finds ${pct(coach.recall)}% of the ideas, and ${pct(coach.precision)}% of those it names are there. It accused no one in the ${coach.controls} sentences`,
     `caught **${coach.wrongReasonCaught} of ${coach.wrongReasonTotal}** wrong reasons behind right answers. Simple offline rules caught ${tagger.rules.test.wrongReasonCaught}.`,
-    `right about ${pct(profile[8])}% of the ideas**, up from ${pct(profile[0])}% before the first. In the five groups that break a rule: ${span(stress.map((c) => c.accuracy.adaptive[8]), "-")}`,
+    `right about ${pct(profile[8])}% of the ideas**, up from ${pct(profile[0])}% before the first. In the other five groups: ${others((c) => c.accuracy.adaptive[8])}`,
+    `They say ${pct(stated)}% on average, and ${pct(hit)}% come true. In the other five groups they say ${others((c) => c.guessesFromPicks.stated)}, and ${others((c) => c.guessesFromPicks.hit)} come true.`,
     `adds ${points(versusFixed("matched"))} points over a fixed order, and loses ${points(versusFixed("priors"))} when`,
     `replies arrive within ${(tagger.claude.latency.medianMs / 1000).toFixed(1)} seconds`,
   ])("still says: %s", (sentence) => {
@@ -41,7 +44,7 @@ describe("the README", () => {
 
   it("puts into words only what the results show", () => {
     expect(report.conditions).toHaveLength(6);
-    expect((1 - before.precision) / (1 - after.precision)).toBeGreaterThan(2);
+    expect(after.falseLabel, "two out of three false alarms").toBeLessThan(before.falseLabel / 3);
     expect(coach.falseAlarms).toBe(0);
     expect(versusFixed("matched")).toBeGreaterThan(0);
     expect(versusFixed("priors")).toBeLessThan(0);

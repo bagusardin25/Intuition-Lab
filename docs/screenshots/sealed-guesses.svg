@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-label="Sealed guesses that came true, in six groups of simulated learners: Learners who follow the rules 58%, Ideas not as common as assumed 57%, Ideas that come as a package 56%, Careless learners 49%, “Certain” even when unsure 47%, Ideas that come and go 45%. A random pick: 36%." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-label="Sealed guesses that came true, in six groups of simulated learners: Learners as the lab assumes them 58%, Ideas not as common as assumed 57%, Ideas that come as a package 56%, Careless learners 49%, “Certain” even when unsure 47%, Ideas that come and go 45%. A random pick: 36%." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <rect x="0.5" y="0.5" width="759" height="349" rx="12" fill="#fffdf8" stroke="#d8cdb9"/>
 <text x="24" y="38" font-size="19" font-weight="700" fill="#121110">Sealed guesses that came true</text>
-<text x="24" y="62" font-size="14" fill="#5e5a51">Simulated learners, 4,000 in each group. The five grey groups each break a rule the lab assumes.</text>
-<text x="268" y="143" text-anchor="end" font-size="14.5" fill="#121110" font-weight="600">Learners who follow the rules</text>
+<text x="24" y="62" font-size="14" fill="#5e5a51">Simulated learners, 4,000 in each group. The five grey groups each break one of the lab’s assumptions.</text>
+<text x="268" y="143" text-anchor="end" font-size="14.5" fill="#121110" font-weight="600">Learners as the lab assumes them</text>
 <path d="M282 128H650.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H282z" fill="#121110"/>
 <text x="663.3" y="143" font-size="14.5" fill="#121110" font-weight="700">58%</text>
 <text x="268" y="176" text-anchor="end" font-size="14.5" fill="#4d4a43">Ideas not as common as assumed</text>
