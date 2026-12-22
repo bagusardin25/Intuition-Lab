@@ -39,7 +39,7 @@ async function askClaude(coach: CoachModel) {
     for (let e = queue.shift(); e; e = queue.shift()) {
       const t0 = Date.now();
       const r = await coachExplain(
-        { itemId: e.itemId, optionId: e.optionId, correctOptionId: getItem(e.itemId).correctOptionId, confidence: 2, explanation: e.text, topHypotheses: [] },
+        { itemId: e.itemId, optionId: e.optionId, correctOptionId: getItem(e.itemId).correctOptionId, confidence: 2, explanation: e.text },
         coach,
         30_000,
       );

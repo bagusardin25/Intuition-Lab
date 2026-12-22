@@ -257,7 +257,7 @@ export default function MethodPage() {
           <li>Priors are assumptions. Eight intuitions, twelve items and six new tests cover a slice of mechanics only.</li>
           <li>The offline coach (used when AI is unavailable) recognises only common phrasings.</li>
           <li>The coach replies in your language. Its replies are checked for giving the answer away, but that check reads English best.</li>
-          <li>No real student data has been collected. Your explanation and your answer to the coach, with the scenario and your prediction, are sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>
+          <li>No real student data has been collected. Your explanation and your answer to the coach, with the scenario, your prediction and how sure you were, are sent to the AI coach (Claude, by Anthropic). Everything else stays in your browser.</li>
         </ul>
       </Section>
 

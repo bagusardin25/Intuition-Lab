@@ -107,7 +107,7 @@ npm run dev            # http://localhost:3000
 - **"Confirmed" means that one guess came true**, not that you always think this way. People reason differently in different situations.
 - **One passed test is no proof** that an idea is gone. No student has taken the challenge or a new test yet, and the simulated learners skip both, so nothing shows yet that they help.
 - **Twelve scenarios and six new tests** cover only a slice of mechanics.
-- **Predictions and the profile stay in your browser.** Your reason and your answer to the coach, with the scenario and prediction, go to Anthropic's API for the coach's reply. The app stores no personal data.
+- **Predictions and the profile stay in your browser.** Your reason and your answer to the coach, with the scenario, your prediction and how sure you were, go to Anthropic's API for the coach's reply. The app stores no personal data.
 
 <details>
 <summary><b>Sources and credits</b></summary>

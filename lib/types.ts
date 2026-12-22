@@ -227,7 +227,6 @@ export interface ExplainRequest {
   correctOptionId: string;
   confidence: Confidence;
   explanation: string;
-  topHypotheses: Code[];
 }
 
 export interface ReplyRequest {

@@ -14,7 +14,6 @@ const request = (over: Partial<ExplainRequest> = {}): ExplainRequest => ({
   correctOptionId: "A",
   confidence: 3,
   explanation: "it still has the spin in it",
-  topHypotheses: ["I5"],
   ...over,
 });
 

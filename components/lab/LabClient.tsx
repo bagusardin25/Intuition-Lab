@@ -11,7 +11,6 @@ import { getItem } from "@/lib/data/items";
 import { presentItem } from "@/lib/data/present";
 import { useHydrated, useLabSession, useOrderSeed } from "@/lib/session";
 import { count } from "@/lib/text";
-import type { Code } from "@/lib/types";
 
 /** Runs the lab: which scenario and step are on screen, the calls to the coach, and where the focus goes. */
 export function LabClient() {
@@ -40,14 +39,12 @@ export function LabClient() {
     const key = `${session.id}:${item.id}`;
     if (asked.current === key) return;
     asked.current = key;
-    const m = session.profile.marginals;
     explain({
       itemId: item.id,
       optionId: response.optionId,
       correctOptionId: item.correctOptionId,
       confidence: response.confidence,
       explanation: response.explanation,
-      topHypotheses: (Object.keys(m) as Code[]).sort((a, b) => m[b] - m[a]).slice(0, 3),
     }).then((result) => explained(session.id, item.id, result));
   }, [session, item, response, explained]);
 
