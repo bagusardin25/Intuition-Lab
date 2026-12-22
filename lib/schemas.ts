@@ -12,7 +12,6 @@ export const explainRequestSchema = z.object({
   correctOptionId: z.string().min(1).max(4),
   confidence: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   explanation: z.string().trim().min(1).max(MAX_EXPLANATION),
-  topHypotheses: z.array(z.enum(CODES)).max(CODES.length),
 });
 
 export const replyRequestSchema = z.object({

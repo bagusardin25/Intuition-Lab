@@ -49,3 +49,6 @@ next-env.d.ts
 # notes: only the README is public
 *.md
 !README.md
+
+# what people send in after the test (npm run study): only totals are public
+/_private/study/

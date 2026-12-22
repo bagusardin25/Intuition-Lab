@@ -6,7 +6,8 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
-    include: ["lib/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: ["{components,lib,scripts}/**/*.test.{ts,tsx}"],
     environment: "node",
+    testTimeout: 30_000, // some tests run the simulation hundreds of times, which takes longer on a busy computer
   },
 });

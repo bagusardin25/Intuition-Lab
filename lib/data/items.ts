@@ -3,7 +3,8 @@ import * as M from "@/lib/physics/models";
 import type { Built, Params } from "@/lib/physics/models";
 import type { BodyState, Code, Gauge, Item, ItemOption, ItemSim, OptionMotion } from "@/lib/types";
 
-// Twelve prediction items (6 scenario families × 2 variants), SI units throughout.
+// Twelve prediction items (6 scenario families × 2 variants) and one new test per family for the repair step, built by
+// the same functions with other numbers and options. SI units throughout.
 // The correct option is never drawn by hand: it is the force model in lib/physics/models.ts integrated
 // numerically (RK4) — see lib/physics/models.test.ts for the checks against closed-form results.
 // The other options draw what a specific FCI misconception predicts (signature = Table II codes).
@@ -124,7 +125,8 @@ const diagonalOut = (tau: number, v: number) => ({ x: v * tau * Math.SQRT1_2, y:
 const angledOut = (tau: number, v: number) => ({ x: v * tau * 0.5, y: v * tau * 0.866 });
 
 function circleItem(cfg: {
-  id: "brokenString" | "curvedTube";
+  id: string;
+  scenario: "brokenString" | "curvedTube";
   kind: "string" | "tube";
   v: number;
   m: number;
@@ -189,7 +191,7 @@ function circleItem(cfg: {
   return withReal(
     {
       id: cfg.id,
-      scenario: cfg.id,
+      scenario: cfg.scenario,
       title: cfg.title,
       prompt: cfg.prompt,
       question: cfg.question,
@@ -229,6 +231,7 @@ function linkTo(b: Built, t: number) {
 const brokenString = () =>
   circleItem({
     id: "brokenString",
+    scenario: "brokenString",
     kind: "string",
     v: 3,
     m: 0.1,
@@ -249,6 +252,7 @@ const brokenString = () =>
 const curvedTube = () =>
   circleItem({
     id: "curvedTube",
+    scenario: "curvedTube",
     kind: "tube",
     v: 2.5,
     m: 0.02,
@@ -265,14 +269,46 @@ const curvedTube = () =>
     ],
   });
 
+const fasterSpin = () =>
+  circleItem({
+    id: "fasterSpin",
+    scenario: "brokenString",
+    kind: "string",
+    v: 4.5,
+    m: 0.1,
+    reach: 2.1,
+    title: "A faster spin",
+    prompt: "Seen from above: a ball whirls around on a 1 m string, on a smooth table, counter-clockwise and at a quick 4.5 m/s. The string snaps when the ball reaches the right-hand side.",
+    question: "Where does the ball go once the string has snapped?",
+    outcome:
+      "Straight on. A faster ball needs a harder pull to stay on the circle, but after the snap nothing pulls it at all, so it keeps the direction it had.",
+    options: [
+      { id: "A", label: "Straight on, the way it was moving", signature: [] },
+      { id: "B", label: "Along a curve that slowly opens up", signature: ["I5"], path: keepCurving },
+      { id: "C", label: "Directly away from the centre", signature: ["CF"], path: radialOut },
+    ],
+  });
+
 // ---------------------------------------------------------------------------------------------------
 // 3. Off the edge — a ball rolls off a table (side view)
 // ---------------------------------------------------------------------------------------------------
 
-function tableEdge(): Item {
+function tableItem(cfg: {
+  id: string;
+  v: number;
+  h: number;
+  title: string;
+  prompt: string;
+  question: string;
+  outcome: string;
+  /** the right one, the two in which gravity waits, and perhaps "drops at the edge" */
+  labels: [string, string, string, string?];
+  /** seconds without falling in the second and the third option */
+  waits: [number, number];
+}): Item {
   const r = 0.06;
   const sim: ItemSim = {
-    params: { v: 2.4, h: 1.0 },
+    params: { v: cfg.v, h: cfg.h },
     controls: [
       { key: "v", label: "Speed at the edge", unit: "m/s", kind: "range", min: 0.5, max: 4, step: 0.1 },
       { key: "h", label: "Table height", unit: "m", kind: "range", min: 0.4, max: 1.4, step: 0.05 },
@@ -323,33 +359,35 @@ function tableEdge(): Item {
   const ground = r;
   const fall = (y0: number, tt: number) => Math.max(ground, y0 - 0.5 * G * tt * tt);
   const options = [
-    opt("A", "Curves smoothly down to the floor", [], realMotion(real)),
-    opt("B", "Shoots straight out, then drops straight down", ["G5"], predicted(real, (tau, s0) => {
-      const t1 = 0.375;
-      if (tau < t1) return { ball: { x: s0.ball.x + 2.4 * tau, y: s0.ball.y } };
-      return { ball: { x: s0.ball.x + 2.4 * t1, y: fall(s0.ball.y, tau - t1) } };
+    opt("A", cfg.labels[0], [], realMotion(real)),
+    opt("B", cfg.labels[1], ["G5"], predicted(real, (tau, s0) => {
+      const t1 = cfg.waits[0];
+      if (tau < t1) return { ball: { x: s0.ball.x + cfg.v * tau, y: s0.ball.y } };
+      return { ball: { x: s0.ball.x + cfg.v * t1, y: fall(s0.ball.y, tau - t1) } };
     })),
-    opt("C", "Stays level for a moment, then curves down", ["G5"], predicted(real, (tau, s0) => {
-      const t1 = 0.18;
+    opt("C", cfg.labels[2], ["G5"], predicted(real, (tau, s0) => {
+      const t1 = cfg.waits[1];
       const y = tau < t1 ? s0.ball.y : fall(s0.ball.y, tau - t1);
       const tLand = t1 + Math.sqrt((2 * (s0.ball.y - ground)) / G);
-      return { ball: { x: s0.ball.x + 2.4 * Math.min(tau, tLand), y } };
+      return { ball: { x: s0.ball.x + cfg.v * Math.min(tau, tLand), y } };
     })),
-    opt("D", "Drops straight down at the edge", ["AF2"], predicted(real, (tau, s0) => ({
-      ball: { x: s0.ball.x + 0.02, y: fall(s0.ball.y, tau) },
-    }))),
   ];
+  if (cfg.labels[3]) {
+    options.push(opt("D", cfg.labels[3], ["AF2"], predicted(real, (tau, s0) => ({
+      ball: { x: s0.ball.x + 0.02, y: fall(s0.ball.y, tau) },
+    }))));
+  }
   return withReal(
     {
-      id: "tableEdge",
+      id: cfg.id,
       scenario: "tableEdge",
-      title: "Off the edge",
-      prompt: "A ball rolls along a 1 m high table at a steady 2.4 m/s and reaches the edge.",
-      question: "What path does it take to the floor?",
+      title: cfg.title,
+      prompt: cfg.prompt,
+      question: cfg.question,
       brief: {
         givens: [
-          { label: "speed at the edge", value: "2.40 m/s" },
-          { label: "table height", value: "1.00 m" },
+          { label: "speed at the edge", value: `${fmt(cfg.v)} m/s` },
+          { label: "table height", value: `${fmt(cfg.h)} m` },
           { label: "ball mass", value: "0.2 kg" },
           { label: "gravity g", value: "9.81 m/s²" },
         ],
@@ -365,12 +403,37 @@ function tableEdge(): Item {
       options,
       correctOptionId: "A",
       relevant: relevantOf(options),
-      outcome:
-        "It curves from the very first instant: it keeps its forward speed while gravity pulls it down, so the path is a parabola.",
+      outcome: cfg.outcome,
     },
     real,
   );
 }
+
+const tableEdge = () =>
+  tableItem({
+    id: "tableEdge",
+    v: 2.4,
+    h: 1,
+    title: "Off the edge",
+    prompt: "A ball rolls along a 1 m high table at a steady 2.4 m/s and reaches the edge.",
+    question: "What path does it take to the floor?",
+    outcome: "It curves from the very first instant: it keeps its forward speed while gravity pulls it down, so the path is a parabola.",
+    labels: ["Curves smoothly down to the floor", "Shoots straight out, then drops straight down", "Stays level for a moment, then curves down", "Drops straight down at the edge"],
+    waits: [0.375, 0.18],
+  });
+
+const lowStep = () =>
+  tableItem({
+    id: "lowStep",
+    v: 3.5,
+    h: 0.5,
+    title: "Off a low table",
+    prompt: "A ball rolls along a low table, only 0.5 m high, at a quick 3.5 m/s and reaches the edge.",
+    question: "What does the ball do after the edge?",
+    outcome: "It bends down from the first instant. More speed carries it farther, but gravity does not wait for it: the fall takes 0.32 s at any speed.",
+    labels: ["Bends down from the very first instant", "Flies level first, then falls straight down", "Flies level for a moment, then bends down"],
+    waits: [0.28, 0.14],
+  });
 
 // ---------------------------------------------------------------------------------------------------
 // 4. Supply drop — a package released from a moving plane (side view)
@@ -484,9 +547,21 @@ function planeDrop(): Item {
 // 5. Drop race — a light and a heavy ball released together (side view)
 // ---------------------------------------------------------------------------------------------------
 
-function dropRace(): Item {
+function dropItem(cfg: {
+  id: string;
+  mHeavy: number;
+  H: number;
+  world: Item["world"];
+  title: string;
+  prompt: string;
+  question: string;
+  outcome: string;
+  /** what each option after the right one says, and how fast the light and the heavy ball fall in it (1 = as in reality) */
+  wrong: { label: string; signature: Code[]; light: number; heavy: number }[];
+  labelA: string;
+}): Item {
   const sim: ItemSim = {
-    params: { mHeavy: 10, H: 5, drag: false },
+    params: { mHeavy: cfg.mHeavy, H: cfg.H, drag: false },
     controls: [
       { key: "mHeavy", label: "Heavy ball mass", unit: "kg", kind: "range", min: 2, max: 100, step: 1 },
       { key: "drag", label: "Air resistance", kind: "toggle" },
@@ -528,11 +603,11 @@ function dropRace(): Item {
         numbers: flag(p, "drag")
           ? [
               `With air resistance the drag force matters more for the light ball (less weight per unit of drag): the ${mH} kg ball lands ${fmt((tl - th) * 1000, 0)} ms earlier.`,
-              `Without air (the question's assumption) both land after ${fmt(Math.sqrt((2 * 5) / G), 3)} s.`,
+              `Without air (the question's assumption) both land after ${fmt(Math.sqrt((2 * cfg.H) / G), 3)} s.`,
             ]
           : [
               `1 kg: ${fmt(G, 2)} N ÷ 1 kg = ${fmt(G, 2)} m/s².  ${mH} kg: ${fmt(mH * G, 1)} N ÷ ${mH} kg = ${fmt(G, 2)} m/s².`,
-              `Same acceleration, same start → same fall: both land after √(2 × 5 / 9.81) = ${fmt(tl, 3)} s (difference ${fmt(Math.abs(tl - th) * 1000, 1)} ms).`,
+              `Same acceleration, same start → same fall: both land after √(2 × ${cfg.H} / 9.81) = ${fmt(tl, 3)} s (difference ${fmt(Math.abs(tl - th) * 1000, 1)} ms).`,
             ],
       };
     },
@@ -545,22 +620,20 @@ function dropRace(): Item {
       heavy: { x: s0.heavy.x, y: Math.max(0.3, s0.heavy.y - 0.5 * gh * tau * tau) },
     }));
   const options = [
-    opt("A", "They land at the same moment", [], realMotion(real)),
-    opt("B", "The 10 kg ball lands well before the 1 kg ball", ["G3"], mk(0.35 * G, G)),
-    opt("C", "The 10 kg ball lands a little earlier", ["G3"], mk(0.75 * G, G)),
-    opt("D", "The 1 kg ball lands first", [], mk(G, 0.75 * G)),
+    opt("A", cfg.labelA, [], realMotion(real)),
+    ...cfg.wrong.map((o, i) => opt("BCD"[i], o.label, o.signature, mk(o.light * G, o.heavy * G))),
   ];
   return withReal(
     {
-      id: "dropRace",
+      id: cfg.id,
       scenario: "dropRace",
-      title: "Drop race",
-      prompt: "A 1 kg ball and a 10 kg ball are released at the same instant from 5 m up. Ignore air resistance.",
-      question: "How do they land?",
+      title: cfg.title,
+      prompt: cfg.prompt,
+      question: cfg.question,
       brief: {
         givens: [
-          { label: "masses", value: "1 kg and 10 kg" },
-          { label: "drop height", value: "5.0 m" },
+          { label: "masses", value: `1 kg and ${cfg.mHeavy} kg` },
+          { label: "drop height", value: `${fmt(cfg.H, 1)} m` },
           { label: "start", value: "at rest, released together" },
           { label: "gravity g", value: "9.81 m/s²" },
         ],
@@ -569,19 +642,54 @@ function dropRace(): Item {
       },
       sim,
       view: "side",
-      world: { xMin: -5.6, xMax: 5.6, yMin: -0.5, yMax: 6.5 },
+      world: cfg.world,
       timeScale: 0.6,
       strobe: 0.1,
       traced: ["light", "heavy"],
       options,
       correctOptionId: "A",
       relevant: relevantOf(options),
-      outcome:
-        "They land together. Gravity pulls ten times harder on the heavy ball, but it also has ten times the mass to move, so both accelerate at 9.81 m/s².",
+      outcome: cfg.outcome,
     },
     real,
   );
 }
+
+const dropRace = () =>
+  dropItem({
+    id: "dropRace",
+    mHeavy: 10,
+    H: 5,
+    world: { xMin: -5.6, xMax: 5.6, yMin: -0.5, yMax: 6.5 },
+    title: "Drop race",
+    prompt: "A 1 kg ball and a 10 kg ball are released at the same instant from 5 m up. Ignore air resistance.",
+    question: "How do they land?",
+    outcome:
+      "They land together. Gravity pulls ten times harder on the heavy ball, but it also has ten times the mass to move, so both accelerate at 9.81 m/s².",
+    labelA: "They land at the same moment",
+    wrong: [
+      { label: "The 10 kg ball lands well before the 1 kg ball", signature: ["G3"], light: 0.35, heavy: 1 },
+      { label: "The 10 kg ball lands a little earlier", signature: ["G3"], light: 0.75, heavy: 1 },
+      { label: "The 1 kg ball lands first", signature: [], light: 1, heavy: 0.75 },
+    ],
+  });
+
+const wallDrop = () =>
+  dropItem({
+    id: "wallDrop",
+    mHeavy: 25,
+    H: 3,
+    world: { xMin: -4.4, xMax: 4.4, yMin: -0.5, yMax: 5 },
+    title: "Off the wall",
+    prompt: "From the top of a 3 m wall, a 1 kg ball and a 25 kg ball are let go at the same instant. Ignore air resistance.",
+    question: "The 25 kg ball hits the ground. Where is the 1 kg ball at that moment?",
+    outcome: "On the ground too. The 25 kg ball is pulled 25 times harder, but it has 25 times the mass to move, so both speed up alike and land together.",
+    labelA: "On the ground too",
+    wrong: [
+      { label: "About half way down", signature: ["G3"], light: 0.5, heavy: 1 },
+      { label: "Just above the ground", signature: ["G3"], light: 0.85, heavy: 1 },
+    ],
+  });
 
 // ---------------------------------------------------------------------------------------------------
 // 6. Roll race — light and heavy balls roll off identical tables (side view)
@@ -682,10 +790,22 @@ function rollRace(): Item {
 // 7-8. Puck on ice (top view)
 // ---------------------------------------------------------------------------------------------------
 
-function icePuck(): Item {
-  const m = 0.17;
+const PUCK_MASS = 0.17;
+
+function puckItem(cfg: {
+  id: string;
+  v: number;
+  title: string;
+  prompt: string;
+  question: string;
+  outcome: string;
+  /** the options after the right one: how far from the hit the puck is, tau seconds after it */
+  wrong: { label: string; signature: Code[]; travel: (tau: number) => number }[];
+  labelA: string;
+}): Item {
+  const m = PUCK_MASS;
   const sim: ItemSim = {
-    params: { v: 2, mu: 0 },
+    params: { v: cfg.v, mu: 0 },
     controls: [
       { key: "mu", label: "Ice friction μ", kind: "range", min: 0, max: 0.15, step: 0.005 },
       { key: "v", label: "Speed after the hit", unit: "m/s", kind: "range", min: 1, max: 3, step: 0.1 },
@@ -731,34 +851,21 @@ function icePuck(): Item {
   };
   const real = lazy(sim);
   const options = [
-    opt("A", "Keeps the same speed, never stops", [], realMotion(real)),
-    opt("B", "Slows down gradually and stops", ["I3"], predicted(real, (tau, s0) => {
-      const a = 0.8;
-      const tt = Math.min(tau, 2 / a);
-      return { puck: { x: s0.puck.x + 2 * tt - 0.5 * a * tt * tt, y: 0 } };
-    })),
-    opt("C", "Speeds up a little, then slows to a stop", ["I3"], predicted(real, (tau, s0) => {
-      const t1 = 0.5;
-      const a1 = (2.6 - 2) / t1;
-      if (tau <= t1) return { puck: { x: s0.puck.x + 2 * tau + 0.5 * a1 * tau * tau, y: 0 } };
-      const x1 = 2 * t1 + 0.5 * a1 * t1 * t1;
-      const a2 = 2.6 / 2.5;
-      const tt = Math.min(tau - t1, 2.5);
-      return { puck: { x: s0.puck.x + x1 + 2.6 * tt - 0.5 * a2 * tt * tt, y: 0 } };
-    })),
+    opt("A", cfg.labelA, [], realMotion(real)),
+    ...cfg.wrong.map((o, i) => opt("BC"[i], o.label, o.signature, predicted(real, (tau, s0) => ({ puck: { x: s0.puck.x + o.travel(tau), y: 0 } })))),
   ];
   return withReal(
     {
-      id: "icePuck",
+      id: cfg.id,
       scenario: "icePuck",
-      title: "Puck on ice",
-      prompt: "Seen from above: a 0.17 kg puck rests on ice with no friction at all. A stick hits it once. The hit lasts 0.05 s and leaves it moving at 2 m/s.",
-      question: "What happens to its motion after the hit?",
+      title: cfg.title,
+      prompt: cfg.prompt,
+      question: cfg.question,
       brief: {
         givens: [
-          { label: "puck mass", value: "0.17 kg" },
-          { label: "hit", value: "6.8 N for 0.05 s" },
-          { label: "speed after the hit", value: "2.0 m/s" },
+          { label: "puck mass", value: `${m} kg` },
+          { label: "hit", value: `${fmt((m * cfg.v) / (M.PUCK_HIT.t1 - M.PUCK_HIT.t0), 1)} N for 0.05 s` },
+          { label: "speed after the hit", value: `${fmt(cfg.v, 1)} m/s` },
           { label: "ice friction μ", value: "0 (none)" },
         ],
         assumptions: ["No friction and no air resistance (add friction in Explore after the reveal).", "The stick touches the puck only during the hit."],
@@ -773,15 +880,60 @@ function icePuck(): Item {
       options,
       correctOptionId: "A",
       relevant: relevantOf(options),
-      outcome:
-        "The marks are evenly spaced, so its speed is constant. With no friction nothing slows it down — the hit gave it a velocity, not a supply of force that runs out.",
+      outcome: cfg.outcome,
     },
     real,
   );
 }
 
+/** Slows down evenly from speed v and stays where it stops. */
+const slowsDown = (v: number, a: number) => (tau: number) => {
+  const tt = Math.min(tau, v / a);
+  return v * tt - 0.5 * a * tt * tt;
+};
+
+const icePuck = () =>
+  puckItem({
+    id: "icePuck",
+    v: 2,
+    title: "Puck on ice",
+    prompt: "Seen from above: a 0.17 kg puck rests on ice with no friction at all. A stick hits it once. The hit lasts 0.05 s and leaves it moving at 2 m/s.",
+    question: "What happens to its motion after the hit?",
+    outcome:
+      "The marks are evenly spaced, so its speed is constant. With no friction nothing slows it down — the hit gave it a velocity, not a supply of force that runs out.",
+    labelA: "Keeps the same speed, never stops",
+    wrong: [
+      { label: "Slows down gradually and stops", signature: ["I3"], travel: slowsDown(2, 0.8) },
+      {
+        label: "Speeds up a little, then slows to a stop",
+        signature: ["I3"],
+        travel: (tau) => {
+          const t1 = 0.5;
+          const a1 = (2.6 - 2) / t1;
+          if (tau <= t1) return 2 * tau + 0.5 * a1 * tau * tau;
+          return 2 * t1 + 0.5 * a1 * t1 * t1 + slowsDown(2.6, 2.6 / 2.5)(tau - t1);
+        },
+      },
+    ],
+  });
+
+const harderHit = () =>
+  puckItem({
+    id: "harderHit",
+    v: 3,
+    title: "A harder hit",
+    prompt: "Seen from above: a 0.17 kg puck lies on ice with no friction at all. One hard hit with a stick, 0.05 s long, sends it off at 3 m/s.",
+    question: "What does its speed do once the stick has let go?",
+    outcome: "It stays at 3 m/s. A harder hit gives more speed, but nothing on this ice takes speed away, and nothing has to push the puck to keep it going.",
+    labelA: "It stays at 3 m/s",
+    wrong: [
+      { label: "It drops bit by bit until the puck stops", signature: ["I3"], travel: slowsDown(3, 1.5) },
+      { label: "It drops to zero as soon as the push is over", signature: ["AF2"], travel: slowsDown(3, 12) },
+    ],
+  });
+
 function puckForces(): Item {
-  const m = 0.17;
+  const m = PUCK_MASS;
   const claim = 0.1; // N — size of the force the wrong options claim, for the "what would it do" graph
   const sim: ItemSim = {
     params: { v: 2, mu: 0 },
@@ -870,7 +1022,8 @@ function puckForces(): Item {
 // ---------------------------------------------------------------------------------------------------
 
 function probeItem(cfg: {
-  id: "spaceProbe" | "probeBurn";
+  id: string;
+  scenario: "spaceProbe" | "probeBurn";
   thrust: number;
   burn: number;
   tOn: number;
@@ -944,7 +1097,7 @@ function probeItem(cfg: {
   return withReal(
     {
       id: cfg.id,
-      scenario: cfg.id,
+      scenario: cfg.scenario,
       title: cfg.title,
       prompt: cfg.prompt,
       question: cfg.question,
@@ -978,6 +1131,7 @@ function probeItem(cfg: {
 const spaceProbe = () =>
   probeItem({
     id: "spaceProbe",
+    scenario: "spaceProbe",
     thrust: 600,
     burn: 1.2,
     tOn: 1,
@@ -1013,6 +1167,7 @@ const spaceProbe = () =>
 const probeBurn = () =>
   probeItem({
     id: "probeBurn",
+    scenario: "probeBurn",
     thrust: 500,
     burn: Infinity,
     tOn: 0.8,
@@ -1031,6 +1186,33 @@ const probeBurn = () =>
         probe: { x: s0.probe.x + 1.5 * tau, y: s0.probe.y + 1.5 * tau, active: true },
       }))),
     ],
+  });
+
+const shortBurst = () =>
+  probeItem({
+    id: "shortBurst",
+    scenario: "spaceProbe",
+    thrust: 1000,
+    burn: 0.6,
+    tOn: 1,
+    world: { xMin: -4.6, xMax: 5.6, yMin: -2.2, yMax: 4.175 },
+    title: "A short burst",
+    prompt: "Seen from above, far from any planet: a 500 kg probe drifts right at 2 m/s. An engine on its side gives one short, strong push 'up' the screen, 1000 N for 0.6 s, and is off again.",
+    question: "Which way does the probe fly from the start of the push?",
+    labelA: "Curves a little, then flies straight on at a slant",
+    outcome:
+      "The push adds 1.2 m/s of sideways speed and leaves the 2 m/s it already had alone. So the path bends while the engine fires and is a straight slanted line afterwards.",
+    wrong: (real) => {
+      const on = (tau: number) => tau < 0.6;
+      return [
+        opt("B", "Turns at once and flies straight up", ["CI"], predicted(real, (tau, s0) => ({
+          probe: { x: s0.probe.x, y: s0.probe.y + 1.2 * tau, active: on(tau) },
+        }))),
+        opt("C", "Turns at once onto a straight diagonal", ["CI"], predicted(real, (tau, s0) => ({
+          probe: { x: s0.probe.x + 1.5 * tau, y: s0.probe.y + 1.5 * tau, active: on(tau) },
+        }))),
+      ];
+    },
   });
 
 // ---------------------------------------------------------------------------------------------------
@@ -1062,14 +1244,25 @@ function contactGauges(real: () => Built, ratio: [number, number] = [1, 1]) {
 }
 
 function truckItem(cfg: {
-  id: "cartCrash" | "cartPush";
-  kind: "crash" | "push";
+  id: string;
+  scenario: "cartCrash" | "cartPush";
+  mCar: number;
+  /** the truck's speed, for a crash */
+  v?: number;
+  title: string;
+  prompt: string;
+  question: string;
+  outcome: string;
+  /** both equal, the truck harder, the car harder */
+  labels: [string, string, string];
+  /** what the two wrong options follow from */
+  signatures: [Code[], Code[]];
 }): Item {
-  const crash = cfg.kind === "crash";
+  const crash = cfg.scenario === "cartCrash";
   const show = (n: number) => (crash ? fmt(n / 1000, 1) : fmt(n, 0));
   const unit = crash ? "kN" : "N";
   const sim: ItemSim = {
-    params: crash ? { mCar: 1000, v: 3, e: 0.5 } : { mCar: 1000, drive: 3000 },
+    params: crash ? { mCar: cfg.mCar, v: cfg.v!, e: 0.5 } : { mCar: cfg.mCar, drive: 3000 },
     controls: crash
       ? [
           { key: "mCar", label: "Car mass", unit: "kg", kind: "range", min: 500, max: 4000, step: 100 },
@@ -1159,36 +1352,28 @@ function truckItem(cfg: {
   };
   const real = lazy(sim);
   const r = crash ? 0.5 : 0.45;
-  const options = crash
-    ? [
-        opt("A", "Both forces are exactly equal", [], realMotion(real, { gauges: contactGauges(real) })),
-        opt("B", "The truck pushes on the car harder", ["AR1"], realMotion(real, { gauges: contactGauges(real, [1, r]) })),
-        opt("C", "The car pushes on the truck harder", [], realMotion(real, { gauges: contactGauges(real, [r, 1]) })),
-      ]
-    : [
-        opt("A", "The two pushes are equal", [], realMotion(real, { gauges: contactGauges(real) })),
-        opt("B", "The truck pushes harder than the car pushes back", ["AR1"], realMotion(real, { gauges: contactGauges(real, [1, r]) })),
-        opt("C", "The car pushes back harder", [], realMotion(real, { gauges: contactGauges(real, [r, 1]) })),
-      ];
+  const options = [
+    opt("A", cfg.labels[0], [], realMotion(real, { gauges: contactGauges(real) })),
+    opt("B", cfg.labels[1], cfg.signatures[0], realMotion(real, { gauges: contactGauges(real, [1, r]) })),
+    opt("C", cfg.labels[2], cfg.signatures[1], realMotion(real, { gauges: contactGauges(real, [r, 1]) })),
+  ];
   return withReal(
     {
       id: cfg.id,
-      scenario: cfg.id,
-      title: crash ? "Truck meets car" : "Push start",
-      prompt: crash
-        ? "A 2000 kg truck rolling at 3 m/s bumps into a parked 1000 kg car. Force sensors in both bumpers record the push during the collision."
-        : "A 2000 kg truck pushes a stalled 1000 kg car from rest; both speed up together along a flat road.",
-      question: crash ? "How do the two forces compare during the collision?" : "While they speed up, how do the two pushes compare?",
+      scenario: cfg.scenario,
+      title: cfg.title,
+      prompt: cfg.prompt,
+      question: cfg.question,
       brief: {
         givens: crash
           ? [
-              { label: "truck", value: "2000 kg at 3.0 m/s" },
-              { label: "car", value: "1000 kg, parked" },
+              { label: "truck", value: `2000 kg at ${fmt(cfg.v!, 1)} m/s` },
+              { label: "car", value: `${cfg.mCar} kg, parked` },
               { label: "bumpers", value: "300 kN/m spring, restitution ≈ 0.5" },
             ]
           : [
               { label: "truck", value: "2000 kg" },
-              { label: "car", value: "1000 kg, from rest" },
+              { label: "car", value: `${cfg.mCar} kg, from rest` },
               { label: "road's push on the truck's tyres", value: "3000 N" },
             ],
         assumptions: crash
@@ -1211,16 +1396,56 @@ function truckItem(cfg: {
       options,
       correctOptionId: "A",
       relevant: relevantOf(options),
-      outcome: crash
-        ? "The sensors read the same. The truck pushes the car exactly as hard as the car pushes back (Newton's third law); the car just speeds up more because it has half the mass."
-        : "Equal. Even while speeding up, the car pushes back on the truck exactly as hard. The pair speeds up because the road pushes the truck's tyres forward.",
+      outcome: cfg.outcome,
     },
     real,
   );
 }
 
-const cartCrash = () => truckItem({ id: "cartCrash", kind: "crash" });
-const cartPush = () => truckItem({ id: "cartPush", kind: "push" });
+const cartCrash = () =>
+  truckItem({
+    id: "cartCrash",
+    scenario: "cartCrash",
+    mCar: 1000,
+    v: 3,
+    title: "Truck meets car",
+    prompt: "A 2000 kg truck rolling at 3 m/s bumps into a parked 1000 kg car. Force sensors in both bumpers record the push during the collision.",
+    question: "How do the two forces compare during the collision?",
+    outcome:
+      "The sensors read the same. The truck pushes the car exactly as hard as the car pushes back (Newton's third law); the car just speeds up more because it has half the mass.",
+    labels: ["Both forces are exactly equal", "The truck pushes on the car harder", "The car pushes on the truck harder"],
+    signatures: [["AR1"], []],
+  });
+
+const cartPush = () =>
+  truckItem({
+    id: "cartPush",
+    scenario: "cartPush",
+    mCar: 1000,
+    title: "Push start",
+    prompt: "A 2000 kg truck pushes a stalled 1000 kg car from rest; both speed up together along a flat road.",
+    question: "While they speed up, how do the two pushes compare?",
+    outcome:
+      "Equal. Even while speeding up, the car pushes back on the truck exactly as hard. The pair speeds up because the road pushes the truck's tyres forward.",
+    labels: ["The two pushes are equal", "The truck pushes harder than the car pushes back", "The car pushes back harder"],
+    signatures: [["AR1"], []],
+  });
+
+/** Here the parked one is the bigger one, so "bigger pushes harder" points the other way. */
+const heavyCar = () =>
+  truckItem({
+    id: "heavyCar",
+    scenario: "cartCrash",
+    mCar: 4000,
+    v: 4,
+    title: "The heavier car",
+    prompt: "A 2000 kg truck rolling at 4 m/s bumps into a parked armoured car of 4000 kg, twice its own mass. Sensors in both bumpers measure the push.",
+    question: "What do the two sensors show while the bumpers touch?",
+    outcome:
+      "The same push at every instant (Newton's third law). The truck's speed changes twice as much as the armoured car's, but only because it has half the mass.",
+    labels: ["The same push on both, all the time", "The moving truck pushes harder", "The heavier car pushes harder"],
+    signatures: [[], ["AR1"]],
+  });
 
 // ---------------------------------------------------------------------------------------------------
 
@@ -1295,7 +1520,16 @@ export const ITEMS: Item[] = [
   cartPush(),
 ];
 
-export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+/**
+ * One new test per scenario family, for an intuition the lab has just confirmed. They are kept apart from ITEMS: the lab
+ * never picks one as its next scenario, and they are not in the evaluation or in the budget of eight predictions.
+ */
+export const RETEST_ITEMS: Item[] = [fasterSpin(), lowStep(), wallDrop(), harderHit(), shortBurst(), heavyCar()];
+
+/** Is this one of the new tests? Their answers count for the intuition they test and for nothing else. */
+export const isRetest = (id: string) => RETEST_ITEMS.some((i) => i.id === id);
+
+export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries([...ITEMS, ...RETEST_ITEMS].map((i) => [i.id, i]));
 
 export const FIRST_ITEM_ID = "brokenString";
 

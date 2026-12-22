@@ -1,7 +1,7 @@
 // Offline coach: answers when no AI provider is configured or all of them fail.
 // It recognises common phrasings only and stays silent when unsure. Because keyword rules misread people more
 // often than an LLM does, its tags are shown to the student but never move the Intuition Profile
-// (see recordExplanation in lib/session.ts). Measured by `npm run eval:tagger`.
+// (see explained in lib/session-state.ts). Measured by `npm run eval:tagger`.
 
 import { getItem } from "@/lib/data/items";
 import type { Code, ExplainRequest, ExplainResult, ExplainTag, ReplyResult } from "@/lib/types";
@@ -172,6 +172,39 @@ const QUESTIONS: Record<string, Partial<Record<Code | "ok" | "default", string>>
     ok: "Right. So which force actually accelerates the truck-and-car pair?",
     default: "While touching, how hard does the car push back on the truck?",
   },
+  // the new tests
+  fasterSpin: {
+    I5: "What could still bend the path once the string is gone?",
+    CF: "Which way did the string pull, and does anything ever push the ball away from the centre?",
+    ok: "Right. What would a slower ball do after the snap?",
+    default: "Which way was the ball moving at the instant of the snap?",
+  },
+  lowStep: {
+    G5: "A faster ball gets farther before it lands. Does it also start falling later?",
+    ok: "Good. Which ball lands first: one that is simply dropped from this height, or this one?",
+    default: "What pulls on the ball in the first instant after the edge?",
+  },
+  wallDrop: {
+    G3: "The 25 kg ball is pulled 25 times harder. How much harder is it to speed up?",
+    ok: "Right. What would change if the wall were twice as high?",
+    default: "What sets how fast each ball speeds up?",
+  },
+  harderHit: {
+    I3: "What is taking speed away from the puck on this ice?",
+    AF2: "What would have to happen to the puck for its speed to drop to zero?",
+    ok: "Right. What did the harder hit change, and what did it leave the same?",
+    default: "Once the stick lets go, what still pushes or pulls the puck along the ice?",
+  },
+  shortBurst: {
+    CI: "What happens to the 2 m/s the probe already had when the engine fires?",
+    ok: "Nice. How would the path change if the same burst lasted twice as long?",
+    default: "What was the probe already doing before the burst?",
+  },
+  heavyCar: {
+    AR1: "The armoured car is twice as heavy. What differs between the two vehicles: the push each one gets, or how much its motion changes?",
+    ok: "Right. Then why does the truck's speed change more than the car's?",
+    default: "While the bumpers touch, what is pushing on the truck?",
+  },
 };
 
 const REPLIES: Record<Code, string> = {
@@ -224,6 +257,6 @@ export function fallbackExplain(req: ExplainRequest, source: "fallback" | "mock"
 
 /** Offline, nobody reads the answer: say so by pointing to the explanation instead of judging it. */
 export const fallbackClosing = (source: "fallback" | "mock" = "fallback"): ReplyResult => ({
-  reply: "Now compare your answer with the physics below.",
+  reply: "Compare your answer with the explanation at the end of this scenario.",
   source,
 });

@@ -13,7 +13,8 @@
 // - No probability leaves 5-95 %: with two to four scenarios per intuition the lab never knows more than that.
 // - Next item = the unanswered item with the largest expected information gain (expected drop in
 //   summed binary entropy of the marginals), assuming medium confidence. From the fifth prediction on, an
-//   intuition that looks likely after a single scenario is tested a second time first.
+//   intuition that looks likely after a single scenario is tested a second time first. In the lab a sealed guess goes
+//   before all of this (lib/guess.ts).
 
 import { CODES, type Code, type Confidence, type ExplainTag, type Item, type Marginals } from "@/lib/types";
 

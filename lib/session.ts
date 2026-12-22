@@ -3,11 +3,12 @@
 // Lab session state: responses + Bayesian profile, persisted in localStorage (no personal data).
 
 import { useMemo, useSyncExternalStore } from "react";
-import { ITEMS } from "@/lib/data/items";
 import * as state from "@/lib/session-state";
-import type { Confidence, ExplainResult, Session } from "@/lib/types";
+import type { Confidence, ExplainResult, Session, Step } from "@/lib/types";
 
-const KEY = "il:session:v1";
+const KEY = "il:session:v2";
+/** Sessions from before guesses were sealed. Never read, only removed, because they hold what a student wrote. */
+const OLD_KEY = "il:session:v1";
 
 const makeId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
 
@@ -41,6 +42,7 @@ function read(): Session | null {
 function write(s: Session | null) {
   current = s;
   try {
+    window.localStorage.removeItem(OLD_KEY);
     if (s) window.localStorage.setItem(KEY, JSON.stringify(s));
     else window.localStorage.removeItem(KEY);
   } catch {
@@ -82,14 +84,18 @@ function change(f: (s: Session) => Session, id?: string) {
 
 const actions = {
   reset: () => write(newSession()),
-  predict: (itemId: string, optionId: string, confidence: Confidence) => write(state.predict(read() ?? newSession(), itemId, optionId, confidence)),
+  /** the test with real people starts with a session of its own, and remembers when its file has been saved */
+  join: (trial: boolean) => write({ ...newSession(), study: { trial } }),
+  saved: () => change((s) => ({ ...s, study: s.study && { ...s.study, saved: true } })),
+  predict: (itemId: string, optionId: string, confidence: Confidence, explanation?: string) =>
+    write(state.predict(read() ?? newSession(), itemId, optionId, confidence, explanation)),
   // `id`: the session the text was sent from, so a late reply cannot land in a session started since
-  explained: (id: string, itemId: string, text: string, result: ExplainResult) => change((s) => state.explained(s, itemId, text, result), id),
+  explained: (id: string, itemId: string, result: ExplainResult) => change((s) => state.explained(s, itemId, result), id),
   answered: (id: string, itemId: string, answer: string, closing: string) => change((s) => state.answered(s, itemId, answer, closing), id),
-  showPhysics: (itemId: string) => change((s) => state.goTo(s, itemId, "physics")),
+  goTo: (itemId: string, step: Step) => change((s) => state.goTo(s, itemId, step)),
+  tried: (value: number) => change((s) => state.tried(s, value)),
   next: () => change(state.leave),
   finish: () => change(state.finish),
-  keepGoing: () => change(state.keepGoing),
 };
 
 export function useLabSession() {
@@ -99,9 +105,9 @@ export function useLabSession() {
     return {
       session,
       count,
-      nextItemId: state.nextItemId(session),
+      onScreen: state.onScreen(session),
       checkpoint: state.atCheckpoint(session),
-      remaining: ITEMS.length - count,
+      ready: state.isReady(session),
       ...actions,
     };
   }, [session]);

@@ -1,4 +1,5 @@
 import { EvalCurve } from "@/components/method/EvalCurve";
+import { Card } from "@/components/ui";
 import type { TaggerMetrics } from "@/lib/coach/metrics";
 import { DEFAULT_STOP } from "@/lib/engine";
 import type { EvalReport } from "@/lib/eval/simulate";
@@ -30,8 +31,8 @@ const td = "px-4 py-2.5";
 
 export function Evaluation() {
   const worse = report.conditions.filter((c) => gain(c, 5).high < 0 || gain(c, END).high < 0);
-  const cost = report.conditions.map((c) => c.secondLook.without.accuracy - c.secondLook.with.accuracy);
-  const hard = report.conditions.find((c) => c.id === "overconfident")!;
+  const { before, after } = main.labels;
+  const hard = report.conditions.find((c) => c.id === "overconfident")!.labels.after;
   const taggers: [string, TaggerMetrics][] = [
     ["Offline rules", tagger.rules.test],
     ...(tagger.claude ? ([[`AI coach (${tagger.claude.model})`, tagger.claude.test]] as [string, TaggerMetrics][]) : []),
@@ -52,9 +53,9 @@ export function Evaluation() {
         ]}
       />
       <p>
-        Most of that gain comes from the predictions themselves. Choosing the next scenario adds a little:{" "}
-        {points(gain(main, END).diff)} points over our own mixed fixed order and{" "}
-        {points(main.adaptiveVs.find((d) => d.policy === "random" && d.after === END)!.diff)} over a random one.
+        Most of that gain comes from the predictions themselves, not from their order. The lab’s order puts what it suspects to the test. For
+        accuracy that makes a difference of {points(gain(main, END).diff)} points compared with our own mixed fixed order and{" "}
+        {points(main.adaptiveVs.find((d) => d.policy === "random" && d.after === END)!.diff)} compared with a random one.
         {worse.length > 0 && (
           <>
             {" "}
@@ -63,8 +64,8 @@ export function Evaluation() {
         )}
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">When students don’t fit the model</h3>
-      <div className="card overflow-x-auto">
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">When students don’t fit the model</h3>
+      <Card className="overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">
           <caption className="sr-only">Accuracy of the profile for six kinds of simulated learners</caption>
           <thead className="border-b border-line text-ink-3">
@@ -94,26 +95,31 @@ export function Evaluation() {
             })}
           </tbody>
         </table>
-      </div>
+      </Card>
       <p className="text-sm text-ink-3">
         “Right” means on the correct side of 50%. Brackets show the 95% interval. Only {pct(main.stopping.stoppedBeforeMax)} of simulated learners
         reach a clear profile before prediction {END}, so expect to make all {END}.
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">Why the lab tests a likely intuition twice</h3>
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">Why a guess has to come true first</h3>
       <p>
-        One wrong answer can be a slip. With the second test, an intuition the lab calls likely was really there{" "}
-        <span className="font-semibold text-ink">{pct(main.secondLook.with.likelyRight)}</span> of the time, instead of {pct(main.secondLook.without.likelyRight)}. For
-        overconfident learners it is {pct(hard.secondLook.with.likelyRight)} instead of {pct(hard.secondLook.without.likelyRight)}. The price is{" "}
-        {(Math.min(...cost) * 100).toFixed(1)} to {(Math.max(...cost) * 100).toFixed(1)} points of overall accuracy. We chose to be wrong less often when we name an idea.
+        One wrong answer can be a slip, so the lab confirms an intuition only after a guess about it came true. For the simulated learners, a
+        confirmed intuition was really there <span className="font-semibold text-ink">{pct(after.precision)}</span> of the time. Naming everything
+        at 60% or more would be right {pct(before.precision)} of the time. Of the simulated learners who held none of the eight,{" "}
+        {pct(after.falseLabel)} still got a wrong name, instead of {pct(before.falseLabel)}. Overconfident ones are the hardest case, with{" "}
+        {pct(hard.precision)} and {pct(hard.falseLabel)}.
+      </p>
+      <p>
+        The price: the lab confirms only {pct(after.recall)} of the intuitions that are there, instead of {pct(before.recall)}. We chose to be wrong
+        less often when we name an idea.
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">Reading explanations</h3>
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">Reading explanations</h3>
       <p>
         We scored the coach on {tagger.dataset.test} sentences we wrote from the FCI descriptions. They are not real student text, and we wrote
         the offline rules too, so expect lower scores in a classroom.
       </p>
-      <div className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <caption className="sr-only">How well each coach recognises an intuition in a written explanation</caption>
           <thead className="border-b border-line text-ink-3">
@@ -137,12 +143,12 @@ export function Evaluation() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
       <p className="text-sm text-ink-3">
         {tagger.claude ? "" : "The AI coach has not been scored yet. "}
         The offline rules find only {share(tagger.rules.test.recall)} of the intuitions, so they never change your profile.
       </p>
-      <p className="text-sm text-ink-3">
+      <p className="text-sm text-ink-3 [&_.font-mono]:text-xs">
         Reproduce: <span className="font-mono">npm run eval</span> · <span className="font-mono">npm run eval:tagger</span> · raw results in{" "}
         <span className="font-mono">evidence/</span>
       </p>

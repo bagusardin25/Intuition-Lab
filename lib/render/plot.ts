@@ -122,15 +122,18 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
 
   const L = 46;
   const R = 12;
-  const legend: { label: string; color: string; dash: number[] }[] = plot.series.map((s, i) => ({ label: s.label, color: REAL[i], dash: [] }));
+  let legend: { label: string; color: string; dash: number[] }[] = plot.series.map((s, i) => ({ label: s.label, color: REAL[i], dash: [] }));
   if (pred) legend.push({ label: "your prediction", color: P.you, dash: [5, 3] });
   const title = `${plot.title.toUpperCase()}  (${plot.unit})`;
   ctx.font = `600 10px ${FONT_MONO}`;
   const titleW = ctx.measureText(title).width;
   ctx.font = `500 9.5px ${FONT_MONO}`;
-  const legendW = legend.reduce((a, g) => a + ctx.measureText(g.label).width + 32, -12);
-  // on a phone the legend gets a row of its own instead of running into the title
-  const stacked = L + titleW + 16 + legendW > W - R;
+  const legendW = () => legend.reduce((a, g) => a + ctx.measureText(g.label).width + 32, -12);
+  // On a phone the legend gets a row of its own instead of running into the title. There is no room in it for the
+  // prediction, which is in the key under the graph as well.
+  const stacked = L + titleW + 16 + legendW() > W - R;
+  if (stacked) legend = legend.filter((g) => g.color !== P.you);
+  const x0 = stacked ? 12 : L;
   const Tp = stacked ? 45 : 30;
   const B = 22;
   const px = (tt: number) => L + ((tt - win[0]) / (win[1] - win[0])) * (W - L - R);
@@ -160,19 +163,19 @@ export function drawPlot(ctx: CanvasRenderingContext2D, o: PlotOpts) {
   ctx.textAlign = "center";
   for (let tt = Math.ceil(win[0] / tStep) * tStep; tt <= win[1] + 1e-9; tt += tStep) {
     ctx.fillStyle = P.text;
-    ctx.fillText(`${tt.toFixed(tStep < 0.1 ? 2 : tStep < 1 ? 1 : 0)}`, px(tt), H - 10);
+    if (px(tt) < W - R - 50) ctx.fillText(`${tt.toFixed(tStep < 0.1 ? 2 : tStep < 1 ? 1 : 0)}`, px(tt), H - 10);
   }
   ctx.textAlign = "right";
-  ctx.fillText("t (s)", W - R, H - 10 - 11);
+  ctx.fillText("t (s)", W - R, H - 10);
 
   // title + legend
   ctx.textAlign = "left";
   ctx.fillStyle = P.text2;
   ctx.font = `600 10px ${FONT_MONO}`;
-  ctx.fillText(title, L, 13);
+  ctx.fillText(title, x0, 13);
   const ly = stacked ? 29 : 13;
-  let lx = stacked ? Math.min(W - R, L + legendW) : W - R;
   ctx.font = `500 9.5px ${FONT_MONO}`;
+  let lx = stacked ? x0 + legendW() : W - R;
   for (let i = legend.length - 1; i >= 0; i--) {
     const g = legend[i];
     const w = ctx.measureText(g.label).width;

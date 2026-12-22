@@ -45,11 +45,30 @@ Percentage points of accuracy, adaptive minus the other order, same learners (95
 |---|---|---|---|---|
 ${report.conditions.map((c) => `| ${c.label} | ${vs(c, "fixed", 5)} | ${vs(c, "fixed", 8)} | ${vs(c, "random", 5)} | ${vs(c, "random", 8)} |`).join("\n")}
 
+## Naming an intuition only after a sealed guess
+
+Before: the lab names every intuition at 60% or more after 8 predictions. After: only the ones its sealed guess was right about.
+"Named by mistake" is the share of learners who hold none of the eight intuitions and still get one named, in a group of their own.
+
+| Learners | Named by mistake, before | After | Named ones really held, before | After | Held ones named, before | After |
+|---|---|---|---|---|---|---|
+${report.conditions
+  .map((c) => `| ${c.label} | ${(["falseLabel", "precision", "recall"] as const).flatMap((k) => [c.labels.before[k], c.labels.after[k]]).map(pct).join(" | ")} |`)
+  .join("\n")}
+
+## Sealed guesses
+
+All of these come from the learner's picks (kind A). Simulated learners give no reasons, so guesses that come from a reason (kind B) are not in this table.
+
+| Learners | Guesses that came true | A random pick | What the lab had said | Guesses per learner |
+|---|---|---|---|---|
+${report.conditions.map((c) => `| ${c.label} | ${[c.guessesFromPicks.hit, c.guessesFromPicks.chance, c.guessesFromPicks.stated].map(pct).join(" | ")} | ${c.guessesFromPicks.perLearner.toFixed(2)} |`).join("\n")}
+
 ## Testing a likely intuition twice
 
-From the sixth scenario on, an intuition that looks likely after one scenario is tested again. "Likely" means 80% or more after 8 predictions.
+A sealed guess is the second test of an intuition. "Without" is an order that never tests one again on purpose. "Likely" means 80% or more after 8 predictions.
 
-| Learners | "Likely" was right, with retest | Without | Accuracy, with retest | Without |
+| Learners | "Likely" was right, with a second test | Without | Accuracy, with a second test | Without |
 |---|---|---|---|---|
 ${report.conditions.map((c) => `| ${c.label} | ${pct(c.secondLook.with.likelyRight)} | ${pct(c.secondLook.without.likelyRight)} | ${pct(c.secondLook.with.accuracy)} | ${pct(c.secondLook.without.accuracy)} |`).join("\n")}
 

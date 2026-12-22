@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-12-22T10:05:07.292Z",
+  "command": "npm run study",
+  "participants": 0,
+  "finished": 0,
+  "commits": [],
+  "guesses": {
+    "fromPicks": {
+      "sealed": 0,
+      "cameTrue": 0,
+      "missed": 0,
+      "notDecided": 0,
+      "notAnswered": 0,
+      "rate": null,
+      "low": null,
+      "high": null,
+      "chance": null,
+      "stated": null
+    },
+    "fromReasons": {
+      "sealed": 0,
+      "cameTrue": 0,
+      "missed": 0,
+      "notDecided": 0,
+      "notAnswered": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+    }
+  },
+  "wrongReasons": {
+    "rightPicks": 0,
+    "judged": 0,
+    "wrong": 0
+  },
+  "newTests": {
+    "passed": 0,
+    "still there": 0,
+    "not decided": 0,
+    "not retested": 0,
+    "not taken": 0
+  },
+  "minutes": null
+}

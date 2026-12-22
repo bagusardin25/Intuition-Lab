@@ -35,18 +35,18 @@ const GUESS = Array.from({ length: 381 }, (_, i) => (T_END * i) / 380)
 
 export function StrobeRule({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 1000 150" className={className} aria-hidden="true" focusable="false">
-      <line x1="0" y1={FLOOR + 9} x2="1000" y2={FLOOR + 9} stroke="var(--color-stage-line)" strokeWidth="2" />
-      <path d={`M ${GUESS}`} fill="none" stroke="var(--color-you)" strokeWidth="2" strokeDasharray="8 6" />
-      {DOTS.map((d, i) => (
-        <circle key={d.x} cx={d.x} cy={d.y} r="8" fill="var(--color-flash)" opacity={0.25 + (0.75 * (i + 1)) / DOTS.length} />
-      ))}
-      <text x="976" y="143" textAnchor="end" fill="var(--color-flash)" fontSize="13" fontFamily="var(--font-mono)">
-        what happened
-      </text>
-      <text x="24" y="143" fill="var(--color-you)" fontSize="13" fontFamily="var(--font-mono)">
-        your prediction
-      </text>
-    </svg>
+    <div className={className} aria-hidden="true">
+      <svg viewBox="0 0 1000 123" focusable="false">
+        <line x1="0" y1={FLOOR + 9} x2="1000" y2={FLOOR + 9} stroke="var(--color-stage-line)" strokeWidth="2" />
+        <path d={`M ${GUESS}`} fill="none" stroke="var(--color-you)" strokeWidth="2" strokeDasharray="8 6" />
+        {DOTS.map((d, i) => (
+          <circle key={d.x} cx={d.x} cy={d.y} r="8" fill="var(--color-flash)" opacity={0.25 + (0.75 * (i + 1)) / DOTS.length} />
+        ))}
+      </svg>
+      <p className="mt-1.5 flex justify-between font-mono text-xs">
+        <span className="text-you">your prediction</span>
+        <span className="text-flash">what happened</span>
+      </p>
+    </div>
   );
 }

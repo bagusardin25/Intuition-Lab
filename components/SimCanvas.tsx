@@ -9,10 +9,7 @@ export { usePrefersReducedMotion } from "@/components/sim/canvas";
 
 interface Props {
   item: Item;
-  /** thumb: a static picture of one option; loop: setup → decision pause → run → result, repeating */
-  mode: "thumb" | "loop";
-  optionId?: string;
-  /** loop: the prediction shown as the amber ghost */
+  /** the prediction shown as the amber ghost */
   selectedId?: string;
   aspect?: number;
   maxHeight?: number;
@@ -20,7 +17,8 @@ interface Props {
   label?: string;
 }
 
-export function SimCanvas({ item, mode, optionId, selectedId, aspect = 1.6, maxHeight, className, label }: Props) {
+/** Plays one scenario over and over: setup, decision pause, run, result. */
+export function SimCanvas({ item, selectedId, aspect = 1.6, maxHeight, className, label }: Props) {
   const [wrapRef, size] = useCanvasBox(aspect, maxHeight);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -31,10 +29,6 @@ export function SimCanvas({ item, mode, optionId, selectedId, aspect = 1.6, maxH
     if (!ctx) return;
     const built = item.real;
     const base = { item, built, width: size.w, height: size.h };
-    if (mode === "thumb") {
-      draw(ctx, { ...base, t: built.traj.T, mode: "thumb", optionId });
-      return;
-    }
     const tD = built.tDecision;
     const T = built.traj.T;
     if (reduced) {
@@ -62,14 +56,14 @@ export function SimCanvas({ item, mode, optionId, selectedId, aspect = 1.6, maxH
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [item, mode, optionId, selectedId, size, reduced]);
+  }, [item, selectedId, size, reduced]);
 
   return (
     <div ref={wrapRef} className={className}>
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label={label ?? describeCanvas(item, mode === "thumb" ? "decide" : "reveal", optionId ?? selectedId)}
+        aria-label={label ?? describeCanvas(item, "reveal", selectedId)}
         style={{ width: "100%", height: size.h || undefined, display: "block" }}
       />
     </div>

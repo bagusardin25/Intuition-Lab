@@ -84,7 +84,7 @@ export async function coachExplain(req: ExplainRequest, coach: CoachModel | null
   return output ? { ...finishReply(output, req), source: "llm", model: coach.modelId } : fallbackExplain(req, "fallback");
 }
 
-/** The coach's last word, after the student has answered its question. The physics is shown right below it. */
+/** The coach's last word, after the student has answered its question. The explanation opens after it. */
 export async function coachClose(req: ReplyRequest, coach: CoachModel | null, timeoutMs = COACH_TIMEOUT_MS): Promise<ReplyResult> {
   const output = coach && (await ask(coach, closingOutputSchema, CLOSING_SYSTEM, closingPrompt(req, getItem(req.itemId)), timeoutMs));
   const reply = output?.reply.trim();

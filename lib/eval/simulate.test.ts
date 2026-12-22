@@ -20,6 +20,24 @@ describe("simulated learners", () => {
     }
   });
 
+  it("labels far fewer learners who hold nothing once a sealed guess has to come true, and pays for it in recall", () => {
+    const { before, after } = report.labels;
+    expect(before.falseLabel).toBeGreaterThan(0.3);
+    expect(after.falseLabel).toBeLessThan(0.2);
+    expect(after.falseLabel).toBeGreaterThan(0.05);
+    expect(after.precision).toBeGreaterThan(before.precision + 0.04);
+    expect(after.recall).toBeLessThan(before.recall - 0.15);
+  });
+
+  it("guesses better than a random pick, and about as often as it says", () => {
+    const { hit, chance, stated, perLearner } = report.guessesFromPicks;
+    expect(hit).toBeGreaterThan(chance + 0.15);
+    expect(Math.abs(hit - stated)).toBeLessThan(0.05);
+    expect(chance).toBeGreaterThan(0.25); // one option of four at least
+    expect(perLearner).toBeGreaterThan(1.5);
+    expect(perLearner).toBeLessThan(4);
+  });
+
   it("ends near the same place for every order once all twelve items are answered", () => {
     const ends = POLICIES.map((p) => report.accuracy[p][12]);
     expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(0.02);

@@ -227,7 +227,6 @@ export interface ExplainRequest {
   correctOptionId: string;
   confidence: Confidence;
   explanation: string;
-  topHypotheses: Code[];
 }
 
 export interface ReplyRequest {
@@ -244,20 +243,31 @@ export interface ReplyResult {
   source: "llm" | "fallback" | "mock";
 }
 
-/** Where the student is after a run: giving a reason, answering the coach's question, or reading the physics. */
-export type Step = "reason" | "coach" | "physics";
+/**
+ * Where the student is once the answer is locked: watching the run, seeing the result, reading the explanation.
+ * After a guess that came true there are three more before the explanation: trying to make the idea come true, one
+ * sentence on why it never does, and a new test.
+ */
+export type Step = "watch" | "reveal" | "challenge" | "lesson" | "retest" | "explained";
 
 export interface Response {
   itemId: string;
   optionId: string;
   confidence: Confidence;
+  /** the reason, given before the run, and what the coach made of it; no reason means the student skipped it */
   explanation?: string;
   explain?: ExplainResult;
   /** the student's answer to the coach's question, and the coach's last word */
   answer?: string;
   closing?: string;
-  step?: Step;
+  /** the slider values tried in the challenge, once it has been opened */
+  tried?: number[];
+  /** the answer to the new test. It is no prediction of its own: it only decides about the intuition it tests. */
+  retest?: Response;
+  step: Step;
+  /** when the answer was locked, and when the explanation was opened */
   ts: number;
+  explainedAt?: number;
 }
 
 export type Marginals = Record<Code, number>;
@@ -274,6 +284,20 @@ export interface Profile {
   history: HistoryEntry[];
 }
 
+/** A guess about one intuition, written down before the student sees the scenario it is about. */
+export interface Slip {
+  itemId: string;
+  code: Code;
+  /** where the suspicion came from: the student's picks (A) or a reason (B). Only A is judged by the pick alone. */
+  kind: "A" | "B";
+  /** every option that fits the intuition */
+  optionIds: string[];
+  /** the lab's probability that the student picks one of them, and that of a random pick */
+  p: number;
+  chance: number;
+  sealedAt: number;
+}
+
 export interface Session {
   id: string;
   startedAt: number;
@@ -282,6 +306,8 @@ export interface Session {
   done: boolean;
   /** the scenario still on screen: predicted, but "Next" not pressed yet, so a reload can return to it */
   open?: string | null;
-  /** the student chose to go on after the lab suggested stopping */
-  extended?: boolean;
+  /** every guess so far, the last one possibly about a scenario that is not answered yet */
+  slips: Slip[];
+  /** only in the test with real people (lib/study): is it a trial run of the tool, and has its file been saved? */
+  study?: { trial: boolean; saved?: boolean };
 }

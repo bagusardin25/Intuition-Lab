@@ -20,7 +20,7 @@ export const P = {
   metre: "#E9DFC4",
 };
 
-export type DrawMode = "setup" | "decide" | "run" | "reveal" | "explore" | "thumb";
+export type DrawMode = "setup" | "decide" | "run" | "reveal" | "explore";
 
 let FONT_SANS = "system-ui, sans-serif";
 let FONT_MONO = "ui-monospace, monospace";
@@ -47,8 +47,6 @@ export interface DrawOpts {
   hoverId?: string | null;
   /** the student's prediction */
   selectedId?: string | null;
-  /** thumbnails: which option to draw */
-  optionId?: string;
   /** reveal: draw the prediction ghost (default true) */
   showPrediction?: boolean;
   /** e.g. "SLOW MOTION ×0.12" */
@@ -128,7 +126,7 @@ function grainTile(): HTMLCanvasElement | null {
   return c;
 }
 
-function plate(ctx: CanvasRenderingContext2D, W: number, H: number, compact: boolean) {
+function plate(ctx: CanvasRenderingContext2D, W: number, H: number) {
   ctx.fillStyle = P.stage;
   ctx.fillRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.1, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
@@ -136,12 +134,11 @@ function plate(ctx: CanvasRenderingContext2D, W: number, H: number, compact: boo
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  if (compact) return;
 }
 
-function finish(ctx: CanvasRenderingContext2D, W: number, H: number, compact: boolean) {
+function finish(ctx: CanvasRenderingContext2D, W: number, H: number) {
   const tile = grainTile();
-  if (tile && !compact) {
+  if (tile) {
     ctx.save();
     ctx.globalAlpha = 0.045;
     ctx.globalCompositeOperation = "screen";
@@ -169,24 +166,37 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, co
   ctx.fillText(s, x, y);
 }
 
-// Labels placed during one draw() call. A new label that would overlap an earlier one slides down until it is clear.
-type Box = [number, number, number, number];
+// What one draw() call has already put on the plate. A new label takes the first of its spots that covers none of it,
+// or else the one that covers least.
+type Box = [x0: number, y0: number, x1: number, y1: number];
 let placed: Box[] = [];
 let plateW = Infinity;
-const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+let plateH = Infinity;
+const onPhone = () => plateW < 520; // room for the names of things, not for every number
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, size = 10, align: CanvasTextAlign = "left", step = 12) {
+function take(spots: Box[]): Box {
+  const covers = (b: Box) =>
+    placed.reduce((sum, p) => sum + Math.max(0, Math.min(p[2], b[2]) - Math.max(p[0], b[0])) * Math.max(0, Math.min(p[3], b[3]) - Math.max(p[1], b[1])), 0);
+  const best = spots.reduce((a, b) => (covers(b) < covers(a) ? b : a));
+  placed.push(best);
+  return best;
+}
+
+/** A label at (x, y) or (orX, y), or as near above or below as there is room. `dir` is the side it tries first: 1 = below. */
+function label(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, size = 10, align: CanvasTextAlign = "left", dir: 1 | -1 = 1, orX = x) {
   ctx.font = `500 ${size}px ${FONT_MONO}`;
   const w = ctx.measureText(s).width;
-  const x0 = Math.max(6, Math.min(plateW - 6 - w, align === "left" ? x : align === "right" ? x - w : x - w / 2)); // stay on the plate
-  let yy = y;
-  for (let k = 0; k < 6; k++) {
-    const box: Box = [x0 - 2, yy - size / 2 - 1, x0 + w + 2, yy + size / 2 + 1];
-    if (!placed.some((p) => hit(p, box))) break;
-    yy += step;
-  }
-  placed.push([x0 - 2, yy - size / 2 - 1, x0 + w + 2, yy + size / 2 + 1]);
-  text(ctx, s, x0, yy, color, size, "left");
+  const half = size / 2 + 1;
+  const spots = Array.from({ length: 31 }, (_, k) => y + dir * 4 * (k % 2 ? (k + 1) / 2 : -k / 2)).flatMap((at) =>
+    [x, orX].map((side): Box => {
+      const x0 = clamp(align === "left" ? side : align === "right" ? side - w : side - w / 2, 6, plateW - 6 - w);
+      const mid = clamp(at, half, plateH - half);
+      return [x0 - 2, mid - half, x0 + w + 2, mid + half];
+    }),
+  );
+  const [x0, y0] = take(spots);
+  text(ctx, s, x0 + 2, y0 + half, color, size);
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -233,6 +243,7 @@ function arrow(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number
 
 function groundLine(ctx: CanvasRenderingContext2D, tx: Tx, W: number) {
   const y = tx.sy(0);
+  placed.push([0, y - 1, W, y + 9]);
   ctx.strokeStyle = P.line2;
   ctx.lineWidth = 1.25;
   ctx.beginPath();
@@ -249,7 +260,7 @@ function groundLine(ctx: CanvasRenderingContext2D, tx: Tx, W: number) {
   }
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: number, H: number, compact: boolean, note?: string) {
+function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: number, H: number, note?: string) {
   switch (sc.kind) {
     case "tables": {
       groundLine(ctx, tx, W);
@@ -268,25 +279,23 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
           ctx.fillRect(tx.sx(lx) - legW / 2, top + thick, legW, tx.sy(0) - top - thick);
           ctx.strokeRect(tx.sx(lx) - legW / 2, top + thick, legW, tx.sy(0) - top - thick);
         }
-        if (!compact) {
-          // height dimension line
-          const dx = x0 - 14;
-          ctx.strokeStyle = P.line2;
-          ctx.setLineDash([2, 3]);
-          ctx.beginPath();
-          ctx.moveTo(dx, top);
-          ctx.lineTo(dx, tx.sy(0));
-          ctx.stroke();
-          ctx.setLineDash([]);
-          if (dx > 34) text(ctx, `${tb.top.toFixed(2)} m`, dx - 5, (top + tx.sy(0)) / 2, P.text, 10, "right");
-        }
+        // height dimension line
+        const dx = x0 - 14;
+        ctx.strokeStyle = P.line2;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(dx, top);
+        ctx.lineTo(dx, tx.sy(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (dx > 52 && !onPhone()) label(ctx, `${tb.top.toFixed(2)} m`, dx - 5, (top + tx.sy(0)) / 2, P.text, 10, "right");
       }
       break;
     }
     case "sky":
     case "road":
       groundLine(ctx, tx, W);
-      if (sc.kind === "road" && !compact) {
+      if (sc.kind === "road") {
         ctx.strokeStyle = P.line;
         ctx.setLineDash([14, 12]);
         ctx.beginPath();
@@ -304,16 +313,14 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.moveTo(tx.sx(-2.4), tx.sy(sc.H));
       ctx.lineTo(tx.sx(2.4), tx.sy(sc.H));
       ctx.stroke();
-      if (!compact) {
-        const x = tx.sx(-3.4);
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(x, tx.sy(sc.H));
-        ctx.lineTo(x, tx.sy(0));
-        ctx.stroke();
-        ctx.setLineDash([]);
-        text(ctx, `${sc.H} m`, x - 6, tx.sy(sc.H / 2), P.text, 10, "right");
-      }
+      const x = tx.sx(-3.4);
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x, tx.sy(sc.H));
+      ctx.lineTo(x, tx.sy(0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      label(ctx, `${sc.H} m`, x - 6, tx.sy(sc.H / 2), P.text, 10, "right");
       break;
     }
     case "pivot": {
@@ -326,7 +333,7 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.setLineDash([]);
       ctx.fillStyle = P.text2;
       ctx.beginPath();
-      ctx.arc(tx.sx(0), tx.sy(0), compact ? 2 : 3.5, 0, Math.PI * 2);
+      ctx.arc(tx.sx(0), tx.sy(0), 3.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -345,7 +352,7 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.stroke();
       ctx.fillStyle = P.text2;
       ctx.beginPath();
-      ctx.arc(tx.sx(0), tx.sy(sc.y), compact ? 2 : 3.5, 0, Math.PI * 2);
+      ctx.arc(tx.sx(0), tx.sy(sc.y), 3.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -371,16 +378,16 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
       ctx.fillStyle = "rgba(127, 178, 255, 0.035)";
       ctx.strokeStyle = P.line2;
       ctx.lineWidth = 1;
-      roundRect(ctx, x0, y0, x1 - x0, y1 - y0, compact ? 6 : 14);
+      roundRect(ctx, x0, y0, x1 - x0, y1 - y0, 14);
       ctx.fill();
       ctx.stroke();
-      if (!compact) text(ctx, note ?? "ice · μ = 0", x0 + 12, y1 - 12, P.text, 10);
+      label(ctx, note ?? "ice · μ = 0", x0 + 12, y1 - 12, P.text, 10);
       break;
     }
     case "space": {
       let seed = 7;
       const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-      for (let i = 0; i < (compact ? 18 : 70); i++) {
+      for (let i = 0; i < 70; i++) {
         const x = rnd() * W;
         const y = rnd() * H;
         const big = rnd() > 0.88;
@@ -394,10 +401,11 @@ function drawScene(ctx: CanvasRenderingContext2D, tx: Tx, sc: SceneSpec, W: numb
   }
 }
 
+const stickLength = (tx: Tx) => [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((n) => n * tx.s >= 70) ?? 50;
+
 /** A metre stick in frame — so every distance on the plate can be read off it. */
 function metreStick(ctx: CanvasRenderingContext2D, tx: Tx, W: number, H: number) {
-  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
-  const L = nice.find((n) => n * tx.s >= 70) ?? 50;
+  const L = stickLength(tx);
   const px = L * tx.s;
   const x1 = W - 16;
   const x0 = x1 - px;
@@ -420,13 +428,14 @@ function metreStick(ctx: CanvasRenderingContext2D, tx: Tx, W: number, H: number)
 
 // --- bodies -----------------------------------------------------------------------------------------------
 
-type Style = "real" | "ghost" | "exposure" | "ghostExposure" | "dim";
+type Style = "real" | "ghost" | "exposure" | "ghostExposure";
 
-function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: Style, compact: boolean, alpha = 1) {
+/** `beside`: the name of a ball stands beside it, not above it. */
+function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: Style, alpha = 1, beside = false) {
   const x = tx.sx(b.x);
   const y = tx.sy(b.y);
   const isGhost = style === "ghost" || style === "ghostExposure";
-  const col = isGhost ? P.you : style === "dim" ? P.line2 : P.flash;
+  const col = isGhost ? P.you : P.flash;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = col;
@@ -439,7 +448,7 @@ function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: St
   switch (b.shape) {
     case "ball":
     case "puck": {
-      const r = Math.max(compact ? 2.2 : 3.5, (b.r ?? 0.1) * tx.s);
+      const r = Math.max(3.5, (b.r ?? 0.1) * tx.s);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       if (isGhost) {
@@ -456,9 +465,10 @@ function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: St
         ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (b.label && !compact && style === "real") {
+      if (b.label && style === "real") {
         ctx.shadowBlur = 0;
-        label(ctx, b.label, x, y - r - 11, isGhost ? P.you : P.text2, 10, "center", -12);
+        if (beside) label(ctx, b.label, x + r + 6, y, P.text2, 10, "left", -1);
+        else label(ctx, b.label, x, y - r - 11, P.text2, 10, "center", -1);
       }
       break;
     }
@@ -479,7 +489,7 @@ function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: St
           ctx.arc(x + fx * w, y + h / 2, wr, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (b.label && !compact && w > 40 && !isGhost) label(ctx, b.label, x, y - h / 2 - 11, P.text2, 10, "center", -12);
+        if (b.label && w > 40 && !isGhost) label(ctx, b.label, x, y - h / 2 - 11, P.text2, 10, "center", -1);
       } else if (isGhost) ctx.stroke();
       else ctx.fill();
       break;
@@ -510,7 +520,7 @@ function drawBody(ctx: CanvasRenderingContext2D, tx: Tx, b: BodyState, style: St
       break;
     }
     case "probe": {
-      const r = Math.max(compact ? 3 : 5, (b.r ?? 0.2) * tx.s);
+      const r = Math.max(5, (b.r ?? 0.2) * tx.s);
       if (b.active && (style === "real" || style === "ghost")) {
         // exhaust plume opposite to the thrust ('up' the screen → plume points down)
         ctx.save();
@@ -563,7 +573,7 @@ function vectorLen(info: RunInfo, tx: Tx) {
   return 0.26 * Math.min(w.xMax - w.xMin, w.yMax - w.yMin) * tx.s; // px for the largest value in the run
 }
 
-function forceVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, info: RunInfo, compact: boolean, W: number, H: number, bodies: BodyState[] = []) {
+function forceVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, info: RunInfo, W: number, H: number, bodies: BodyState[]) {
   const Lmax = vectorLen(info, tx);
   // group by body so labels of opposite forces don't collide
   for (const f of fr.f) {
@@ -582,8 +592,9 @@ function forceVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, info: Ru
     const x1 = x0 + ux * L;
     const y1 = y0 + uy * L;
     const isHold = f.kind === "hold";
-    arrow(ctx, x0, y0, x1, y1, isHold ? "rgba(127,178,255,0.55)" : P.force, compact ? 1.5 : 2.25, compact ? 5 : 8);
-    if (!compact) forceLabel(ctx, f, x1, Math.max(16, Math.min(H - 10, y1)), mag);
+    arrow(ctx, x0, y0, x1, y1, isHold ? "rgba(127,178,255,0.55)" : P.force, 2.25, 8);
+    const side = tx.sx(k.x + ((box?.w ?? 0) / 2) * Math.sign(f.fx)); // the name stands beside a vehicle, not on it
+    forceLabel(ctx, f, f.kind === "drive" ? x1 : f.fx > 0 ? Math.max(x1, side) : Math.min(x1, side), Math.max(16, Math.min(H - 10, y1)), mag);
   }
 }
 
@@ -603,7 +614,7 @@ function roomFor(x0: number, y0: number, ux: number, uy: number, W: number, H: n
   return Math.min(rx, ry);
 }
 
-function velocityVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, ids: string[], info: RunInfo, compact: boolean, W: number, H: number, bodies: BodyState[] = []) {
+function velocityVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, ids: string[], info: RunInfo, W: number, H: number, bodies: BodyState[]) {
   const Lmax = vectorLen(info, tx) * 0.9;
   for (const id of ids) {
     const k = fr.b[id];
@@ -614,58 +625,57 @@ function velocityVectors(ctx: CanvasRenderingContext2D, tx: Tx, fr: Frame, ids: 
     const x0 = tx.sx(k.x);
     // vehicles (boxes) carry their velocity arrow above the roof, so it never runs into the other vehicle
     const y0 = box?.h ? tx.sy(k.y + box.h / 2) - 30 : tx.sy(k.y);
-    const L = Math.max(10, Math.min((v / info.maxV) * Lmax, compact ? Infinity : roomFor(x0, y0, k.vx / v, -k.vy / v, W, H)));
+    const L = Math.max(10, Math.min((v / info.maxV) * Lmax, roomFor(x0, y0, k.vx / v, -k.vy / v, W, H)));
     const x1 = x0 + (k.vx / v) * L;
     const y1 = y0 - (k.vy / v) * L;
-    arrow(ctx, x0, y0, x1, y1, "rgba(246,243,234,0.85)", compact ? 1 : 1.5, compact ? 4 : 7);
-    if (!compact) {
+    arrow(ctx, x0, y0, x1, y1, "rgba(246,243,234,0.85)", 1.5, 7);
+    if (!(box?.h && onPhone())) {
       const right = k.vx >= 0 && x1 + 64 < W; // flip the label inside when the arrow reaches the edge
       const flipped = !right && k.vx >= 0;
       const ly = Math.max(14, Math.min(H - 8, flipped ? y1 + (box?.h ? -10 : 14) : y1 + (k.vy > 0 ? -8 : 8)));
-      label(ctx, `v ${v.toFixed(2)}`, x1 + (right ? 6 : -6), ly, P.text2, 10, right ? "left" : "right", box?.h ? -12 : 12);
+      label(ctx, `v ${v.toFixed(2)}`, x1 + (right ? 6 : -6), ly, P.text2, 10, right ? "left" : "right", box?.h ? -1 : 1);
     }
   }
 }
 
-function claimedArrows(ctx: CanvasRenderingContext2D, tx: Tx, arrows: Arrow[], bodies: BodyState[], compact: boolean) {
+function claimedArrows(ctx: CanvasRenderingContext2D, tx: Tx, arrows: Arrow[], bodies: BodyState[]) {
   for (const a of arrows) {
     const b = bodies.find((bb) => bb.id === a.bodyId);
     if (!b) continue;
     const mag = Math.hypot(a.fx, a.fy);
     if (mag < 1e-9) continue;
-    const L = (compact ? 40 : 110) * Math.min(1.2, mag / 0.1);
+    const L = 110 * Math.min(1.2, mag / 0.1);
     const x0 = tx.sx(b.x) + (b.r ?? 0.1) * tx.s + 3;
     const y0 = tx.sy(b.y);
     const x1 = x0 + (a.fx / mag) * L;
     const y1 = y0 - (a.fy / mag) * L;
     ctx.setLineDash([6, 4]);
-    arrow(ctx, x0, y0, x1, y1, P.you, compact ? 1.5 : 2.25, compact ? 5 : 8);
+    arrow(ctx, x0, y0, x1, y1, P.you, 2.25, 8);
     ctx.setLineDash([]);
-    if (!compact) label(ctx, `${a.label} (your claim)`, (x0 + x1) / 2, y0 - 14, P.you, 10, "center", -12);
+    label(ctx, `${a.label} (your claim)`, (x0 + x1) / 2, y0 - 14, P.you, 10, "center", -1);
   }
 }
 
 // --- gauges (bumper force sensors) ---------------------------------------------------------------------
 
-function drawGauges(ctx: CanvasRenderingContext2D, W: number, real: Gauge[] | null, ghost: Gauge[] | null, compact: boolean, unitKN: boolean) {
+function drawGauges(ctx: CanvasRenderingContext2D, W: number, real: Gauge[] | null, ghost: Gauge[] | null, unitKN: boolean) {
   const list = real ?? ghost;
   if (!list) return;
-  const x = compact ? 8 : 18;
-  const top = compact ? 12 : 46;
-  const bw = compact ? W - 16 : Math.min(300, W * 0.4);
-  const gap = compact ? 16 : 38;
-  const bh = compact ? 5 : 9;
+  const x = 18;
+  const top = onPhone() ? 40 : 46;
+  const bw = Math.min(300, W - 36);
+  const gap = onPhone() ? 30 : 38;
+  const bh = 9;
+  placed.push([x, top - 16, x + bw, top + gap + bh + 4]);
   for (let i = 0; i < list.length; i++) {
     const g = list[i];
     const y = top + i * gap;
-    if (!compact) {
-      text(ctx, `F ${g.label}`, x, y - 9, P.text2, 10);
-      if (real) {
-        const v = real[i].value;
-        const pk = real[i].peak ?? 0;
-        const f = (n: number) => (unitKN ? `${(n / 1000).toFixed(1)} kN` : `${n.toFixed(0)} N`);
-        text(ctx, pk > v * 1.02 ? `${f(v)} · peak ${f(pk)}` : f(v), x + bw, y - 9, P.flash, 10, "right", 600);
-      }
+    text(ctx, `F ${g.label}`, x, y - 9, P.text2, 10);
+    if (real) {
+      const v = real[i].value;
+      const pk = real[i].peak ?? 0;
+      const f = (n: number) => (unitKN ? `${(n / 1000).toFixed(1)} kN` : `${n.toFixed(0)} N`);
+      text(ctx, pk > v * 1.02 ? `${f(v)} · peak ${f(pk)}` : f(v), x + bw, y - 9, P.flash, 10, "right", 600);
     }
     ctx.fillStyle = P.line;
     roundRect(ctx, x, y, bw, bh, bh / 2);
@@ -789,9 +799,9 @@ function stick(ctx: CanvasRenderingContext2D, tx: Tx, b: Built, t: number) {
 
 const PINNED = new Set(["snap", "exit", "leave", "land", "release", "thrustOn", "thrustOff", "hitEnd", "stop"]);
 
-function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built, t: number, compact: boolean) {
+function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built, t: number) {
   const seen = new Set<string>();
-  const labelled: { kind: string; t: number; x: number; y: number; label: string; both: boolean }[] = [];
+  const labelled: { kind: string; t: number; x: number; y: number; beside: number; label: string; both?: number }[] = [];
   for (const e of b.traj.events) {
     if (e.t > t + 1e-9 || e.x === undefined || e.y === undefined) continue;
     const dt = t - e.t;
@@ -809,7 +819,7 @@ function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built,
       ctx.stroke();
       ctx.restore();
     }
-    if (compact || !PINNED.has(e.kind) || !e.label) continue;
+    if (!PINNED.has(e.kind) || !e.label) continue;
     if (e.body && item.traced.length && !item.traced.includes(e.body) && e.kind !== "contactStart") continue;
     const key = `${e.kind}:${e.body}`;
     if (seen.has(key)) continue;
@@ -817,16 +827,17 @@ function eventMarks(ctx: CanvasRenderingContext2D, tx: Tx, item: Item, b: Built,
     ctx.fillStyle = P.text2;
     ctx.fillRect(x - 3.5, y - 0.5, 7, 1);
     ctx.fillRect(x - 0.5, y - 3.5, 1, 7);
-    // a second body doing the same thing at the same instant (e.g. both balls land) shares one label
+    const beside = x + Math.max(8, (b.shapes[e.body ?? ""]?.r ?? 0) * tx.s + 6);
+    // a second body doing the same thing at the same instant (e.g. both balls land) shares one label, beside either of them
     const twin = labelled.find((l) => l.kind === e.kind && Math.abs(l.t - e.t) < 5e-4 && Math.hypot(l.x - x, l.y - y) < 220);
-    if (twin) twin.both = true;
-    else labelled.push({ kind: e.kind, t: e.t, x, y, label: e.label, both: false });
+    if (twin) twin.both = beside;
+    else labelled.push({ kind: e.kind, t: e.t, x, y, beside, label: e.label });
   }
   for (const l of labelled) {
-    const s = l.both ? `both ${l.kind === "land" ? "land" : l.label} together` : l.label;
+    const s = l.both ? `both ${l.kind === "land" ? "land together" : l.label.replace(/s\b/, "")}` : l.label; // "both leave the table"
     // a landing is labelled with the fall time, the number the explanation uses (the clock also counts the run-up)
     const when = l.kind === "land" ? `fell for ${(l.t - b.tDecision).toFixed(2)} s` : `${l.t.toFixed(2)} s`;
-    label(ctx, `${s} · ${when}`, l.x + 8, l.y + 12, P.text, 9.5);
+    label(ctx, onPhone() && (l.both || l.kind !== "land") ? s : `${s} · ${when}`, l.beside, l.y + 12, P.text, 9.5, "left", 1, l.both);
   }
 }
 
@@ -837,29 +848,45 @@ export function worldFor(item: Item, b: Built): World {
 }
 
 export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
-  placed = [];
   plateW = o.width;
+  plateH = o.height;
   const { item, built: b, width: W, height: H, mode } = o;
-  const compact = mode === "thumb";
   const info = runInfo(item, b);
   const world = worldFor(item, b);
-  const tx = makeTx(world, W, H, compact ? 8 : 26);
+  const tx = makeTx(world, W, H, 26);
   const tD = b.tDecision;
   const T = b.traj.T;
   const t = Math.max(0, Math.min(o.t, T));
   const realOpt = opById(item, item.correctOptionId)!;
   const exploring = mode === "explore" || b !== item.real;
-  const selected = exploring ? undefined : opById(item, compact ? o.optionId : o.selectedId);
+  const selected = exploring ? undefined : opById(item, o.selectedId);
   const hovered = exploring ? undefined : opById(item, o.hoverId);
-  const showGhost = !!selected && (mode === "run" || ((mode === "reveal" || mode === "thumb") && o.showPrediction !== false));
+  const showGhost = !!selected && (mode === "run" || (mode === "reveal" && o.showPrediction !== false));
   const traced = item.traced;
-  const unitKN = item.id === "cartCrash";
+  const unitKN = item.scenario === "cartCrash";
   const hideForces = !!item.sim.forcesAreTheQuestion && (mode === "setup" || mode === "decide");
+  const rate = onPhone() ? null : o.rateLabel;
 
-  plate(ctx, W, H, compact);
-  drawScene(ctx, tx, b.scene, W, H, compact, o.note);
+  // written last, but their places are taken from the start: the view, the clock and the metre stick
+  placed = [
+    [0, 0, rate ? 230 : 90, exploring ? 42 : 28],
+    [W - 108, 0, W, 28],
+    [W - 60 - stickLength(tx) * tx.s, H - 25, W, H],
+  ];
 
-  // ---- predictions: candidate paths (decide) or the chosen path (run / reveal / thumb)
+  plate(ctx, W, H);
+  drawScene(ctx, tx, b.scene, W, H, o.note);
+
+  // ---- gauges
+  const rg = realGauges(item, b, t);
+  if (rg) {
+    const before = mode === "decide" || mode === "setup";
+    const gOpt = mode === "decide" ? (hovered ?? selected) : showGhost ? selected : undefined;
+    const ghost = gOpt?.motion.gauges ? gOpt.motion.gauges(mode === "decide" ? peakTime(b) : t) : null;
+    drawGauges(ctx, W, before ? null : rg, ghost ?? (before ? rg.map((g) => ({ ...g, value: 0 })) : null), unitKN);
+  }
+
+  // ---- predictions: candidate paths (decide) or the chosen path (run / reveal)
   if (mode === "decide") {
     for (const op of item.options) {
       const isSel = op.id === selected?.id;
@@ -875,7 +902,7 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
         if (isSel && item.strobe) {
           for (let tt = Math.ceil(tD / item.strobe) * item.strobe; tt <= T + 1e-9; tt += item.strobe) {
             const bb = op.motion.bodies(tt).find((x) => x.id === id);
-            if (bb) drawBody(ctx, tx, bb, "ghostExposure", false, 0.75);
+            if (bb) drawBody(ctx, tx, bb, "ghostExposure", 0.75);
           }
         }
         const end = pts[pts.length - 1];
@@ -895,56 +922,39 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
         ctx.fillText(op.letter ?? op.id, ex, ey + 0.5);
       }
     }
-  } else if (showGhost && selected && (compact || selected.id !== realOpt.id)) {
-    // On the stage the white trail already covers a right prediction. A thumbnail has no white trail, so every option
-    // must draw its path: leaving out the right one would give the answer away (see draw.test.ts).
+  } else if (showGhost && selected.id !== realOpt.id) {
+    // the white trail already covers a right prediction
     for (const id of traced) {
       ctx.setLineDash([7, 5]);
       ctx.lineWidth = 1.75;
       ctx.strokeStyle = mode === "run" ? "rgba(255,176,32,0.45)" : "rgba(255,176,32,0.8)";
-      strokePts(ctx, tx, pathOf(selected, id, compact ? 0 : tD, T));
+      strokePts(ctx, tx, pathOf(selected, id, tD, T));
       ctx.setLineDash([]);
       if (item.strobe) {
-        const upto = compact ? T : t;
-        for (let tt = Math.ceil(tD / item.strobe) * item.strobe; tt <= upto + 1e-9; tt += item.strobe) {
+        for (let tt = Math.ceil(tD / item.strobe) * item.strobe; tt <= t + 1e-9; tt += item.strobe) {
           const bb = selected.motion.bodies(tt).find((x) => x.id === id);
-          if (bb) drawBody(ctx, tx, bb, "ghostExposure", compact, 0.8);
+          if (bb) drawBody(ctx, tx, bb, "ghostExposure", 0.8);
         }
       }
     }
   }
 
   // ---- reality: trail + flash exposures
-  if (!compact || !selected) {
-    const tReal = compact ? T : t;
-    for (const id of traced) {
-      ctx.strokeStyle = "rgba(246, 243, 234, 0.28)";
-      ctx.lineWidth = 1;
-      strokePts(ctx, tx, realPath(b, id, 0, tReal));
-    }
-    if (item.strobe) {
-      const n = Math.floor(tReal / item.strobe + 1e-9);
-      for (let k = 0; k <= n; k++) {
-        const tt = k * item.strobe;
-        const age = n === 0 ? 1 : k / n;
-        for (const bb of bodiesOfRun(b, tt)) {
-          if (!traced.includes(bb.id)) continue;
-          drawBody(ctx, tx, bb, "exposure", compact, 0.3 + 0.55 * age);
-        }
+  for (const id of traced) {
+    ctx.strokeStyle = "rgba(246, 243, 234, 0.28)";
+    ctx.lineWidth = 1;
+    strokePts(ctx, tx, realPath(b, id, 0, t));
+  }
+  if (item.strobe) {
+    const n = Math.floor(t / item.strobe + 1e-9);
+    for (let k = 0; k <= n; k++) {
+      const tt = k * item.strobe;
+      const age = n === 0 ? 1 : k / n;
+      for (const bb of bodiesOfRun(b, tt)) {
+        if (!traced.includes(bb.id)) continue;
+        drawBody(ctx, tx, bb, "exposure", 0.3 + 0.55 * age);
       }
     }
-  }
-
-  if (compact) {
-    // thumbnail: the chosen option's end state as a ghost
-    if (selected) {
-      const bodies = selected.motion.bodies(T);
-      for (const bb of bodies) drawBody(ctx, tx, bb, traced.includes(bb.id) ? "ghost" : "dim", true);
-      if (selected.motion.arrows) claimedArrows(ctx, tx, selected.motion.arrows(T * 0.5), selected.motion.bodies(T * 0.5), true);
-      if (selected.motion.gauges) drawGauges(ctx, W, null, selected.motion.gauges(peakTime(b)), true, unitKN);
-    }
-    finish(ctx, W, H, true);
-    return;
   }
 
   // ---- string / link
@@ -958,30 +968,33 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
   if (b.scene.kind === "ice") stick(ctx, tx, b, t);
 
   // ---- ghost body (run / reveal)
-  if (showGhost && selected && selected.id !== realOpt.id) {
-    for (const bb of selected.motion.bodies(t)) if (traced.includes(bb.id)) drawBody(ctx, tx, bb, "ghost", false);
+  if (showGhost && selected.id !== realOpt.id) {
+    for (const bb of selected.motion.bodies(t)) if (traced.includes(bb.id)) drawBody(ctx, tx, bb, "ghost");
   }
 
   // ---- real bodies
   const fr = sampleAt(b.traj, t);
   const bodies = bodiesOfRun(b, t);
-  for (const bb of bodies) drawBody(ctx, tx, bb, "real", false);
+  const [first, last] = [sampleAt(b.traj, 0).b, sampleAt(b.traj, T).b];
+  for (const bb of bodies) drawBody(ctx, tx, bb, "real", 1, first[bb.id].x === last[bb.id].x); // above a ball that falls straight down are its own marks
 
   // ---- vectors
-  if (!hideForces) forceVectors(ctx, tx, fr, info, false, W, H, bodies);
-  velocityVectors(ctx, tx, fr, item.sim.velocity, info, false, W, H, bodies);
+  if (!hideForces) forceVectors(ctx, tx, fr, info, W, H, bodies);
+  velocityVectors(ctx, tx, fr, item.sim.velocity, info, W, H, bodies);
   const arrowOpt = mode === "decide" ? (hovered ?? selected) : showGhost ? selected : undefined;
-  if (arrowOpt?.motion.arrows) claimedArrows(ctx, tx, arrowOpt.motion.arrows(t), bodies, false);
+  if (arrowOpt?.motion.arrows) claimedArrows(ctx, tx, arrowOpt.motion.arrows(t), bodies);
 
-  // ---- gauges
-  const rg = realGauges(item, b, t);
-  if (rg) {
-    const gOpt = mode === "decide" ? (hovered ?? selected) : showGhost ? selected : undefined;
-    const ghost = gOpt?.motion.gauges ? gOpt.motion.gauges(mode === "decide" ? peakTime(b) : t) : null;
-    drawGauges(ctx, W, mode === "decide" || mode === "setup" ? null : rg, ghost ?? (mode === "decide" || mode === "setup" ? rg.map((g) => ({ ...g, value: 0 })) : null), false, unitKN);
+  // Event names and tags also keep off the marks of both paths. While the run plays the coming marks count too, so
+  // that nothing has to move out of their way later. Before the answer they would give the real path away.
+  for (let tt = 0; item.strobe && tt <= (mode === "setup" || mode === "decide" ? t : T); tt += item.strobe) {
+    for (const bb of [...bodiesOfRun(b, tt), ...(showGhost ? selected.motion.bodies(tt) : [])]) {
+      if (!traced.includes(bb.id)) continue;
+      const r = (bb.r ?? 0.1) * tx.s;
+      placed.push([tx.sx(bb.x) - r, tx.sy(bb.y) - r, tx.sx(bb.x) + r, tx.sy(bb.y) + r]);
+    }
   }
 
-  eventMarks(ctx, tx, item, b, t, false);
+  eventMarks(ctx, tx, item, b, t);
 
   // ---- reveal tags
   if (mode === "reveal" && traced.length > 0 && t >= T - 1e-6) {
@@ -993,30 +1006,25 @@ export function draw(ctx: CanvasRenderingContext2D, o: DrawOpts) {
     };
     const id = traced.reduce((a, c) => (gap(c) > gap(a) + 1e-6 ? c : a), traced[traced.length - 1]);
     const re = sampleAt(b.traj, T).b[id];
-    if (selected && selected.id === realOpt.id) tag(ctx, tx.sx(re.x), tx.sy(re.y), "your prediction = what happened", P.flash, W);
+    if (selected && selected.id === realOpt.id) tag(ctx, tx.sx(re.x), tx.sy(re.y), "as you predicted", P.flash, 1);
     else if (selected && gap(id) < 0.02) {
       // same motion, different claim (e.g. which forces act): the claimed arrows carry the prediction
     } else {
-      tag(ctx, tx.sx(re.x), tx.sy(re.y), "what happened", P.flash, W);
-      if (selected && o.showPrediction !== false) {
-        const pe = selected.motion.bodies(T).find((x) => x.id === id);
-        if (pe) {
-          const close = Math.abs(tx.sy(pe.y) - tx.sy(re.y)) < 24 && Math.abs(tx.sx(pe.x) - tx.sx(re.x)) < 130;
-          tag(ctx, tx.sx(pe.x), tx.sy(pe.y), "your prediction", P.you, W, close);
-        }
-      }
+      const pe = o.showPrediction === false ? undefined : endP.find((x) => x.id === id);
+      const side = pe && pe.x > re.x + 1e-6 ? -1 : 1; // the two tags stand on the outer sides
+      tag(ctx, tx.sx(re.x), tx.sy(re.y), "what happened", P.flash, side);
+      if (pe) tag(ctx, tx.sx(pe.x), tx.sy(pe.y), "your prediction", P.you, side === 1 ? -1 : 1);
     }
   }
 
   metreStick(ctx, tx, W, H);
-  finish(ctx, W, H, false);
+  finish(ctx, W, H);
 
   // ---- HUD (drawn after the vignette so it stays crisp)
   const view = item.view === "top" ? "TOP VIEW" : "SIDE VIEW";
-  const rate = W >= 520 ? o.rateLabel : null; // no room for it on a phone
   text(ctx, rate ? `${view} · ${rate}` : view, 16, 18, rate ? P.text2 : P.text, 10, "left", 600);
   text(ctx, `t = ${t.toFixed(2)} s`, W - 16, 18, P.text2, 11, "right", 600);
-  if (exploring) text(ctx, "EXPLORE · real physics, your settings", 16, 34, P.text, 9.5);
+  if (exploring && !rg) text(ctx, onPhone() ? "EXPLORE · your settings" : "EXPLORE · real physics, your settings", 16, 34, P.text, 9.5);
 }
 
 function peakTime(b: Built): number {
@@ -1032,14 +1040,20 @@ function peakTime(b: Built): number {
   return tp;
 }
 
-function tag(ctx: CanvasRenderingContext2D, x: number, y: number, s: string, color: string, W: number, nudge = false) {
+/** A framed name for the end of a path. `side`: where it stands if there is room, 1 = right. */
+function tag(ctx: CanvasRenderingContext2D, x: number, y: number, s: string, color: string, side: 1 | -1) {
   ctx.font = `600 11px ${FONT_SANS}`;
   const w = ctx.measureText(s).width + 14;
-  let lx = x + 14;
-  if (lx + w > W - 8) lx = x - 14 - w;
-  const ly = Math.max(40, y - 18 + (nudge ? 24 : 0)); // below the line with the view and the clock
+  const spots = [-18, 18, 0, -40, 40, -62, 62, -84, 84, -106, 106].flatMap((dy) =>
+    [side, -side].map((d): Box => {
+      const x0 = clamp(d > 0 ? x + 18 : x - 18 - w, 8, plateW - 8 - w);
+      const y0 = clamp(y + dy - 10, 30, plateH - 24);
+      return [x0, y0, x0 + w, y0 + 20];
+    }),
+  );
+  const [x0, y0] = take(spots);
   ctx.fillStyle = "rgba(15, 14, 12, 0.88)";
-  roundRect(ctx, lx, ly - 10, w, 20, 3);
+  roundRect(ctx, x0, y0, w, 20, 3);
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
@@ -1047,16 +1061,17 @@ function tag(ctx: CanvasRenderingContext2D, x: number, y: number, s: string, col
   ctx.fillStyle = color;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(s, lx + 7, ly + 0.5);
+  ctx.fillText(s, x0 + 7, y0 + 10.5);
 }
 
+/** What a screen reader says about the plate. It never explains: the explanation opens only when the student asks for it. */
 export function describeCanvas(item: Item, mode: DrawMode, selectedId?: string | null): string {
   const sel = item.options.find((op) => op.id === selectedId);
   const real = item.options.find((op) => op.id === item.correctOptionId)!;
   const base = `${item.view === "top" ? "Top" : "Side"} view simulation: ${item.prompt}`;
   if (mode === "setup") return `${base} The setup is playing.`;
   if (mode === "decide") return `${base} Paused at the decision moment. ${sel ? `Your prediction: ${sel.label}.` : "No prediction selected yet."}`;
-  if (mode === "reveal") return `${base} Your prediction: ${sel?.label ?? "none"}. What happened: ${real.label}. ${item.outcome}`;
+  if (mode === "reveal") return `${base} Your prediction: ${sel?.label ?? "none"}. What happened: ${real.label}.`;
   if (mode === "explore") return `${base} Explore mode: the real physics with your own settings.`;
   return `${base} The simulation is running.`;
 }
