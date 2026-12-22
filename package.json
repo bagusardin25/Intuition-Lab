@@ -1,6 +1,8 @@
 {
   "name": "intuition-lab",
   "version": "0.1.0",
+  "description": "A physics lab that seals a guess about your next answer, to find the wrong idea behind it",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "next dev",
