@@ -129,18 +129,7 @@ The coach misses some. In our test it caught **5 of 8** wrong reasons behind rig
 
 You predict, watch and explain, as in the classroom method predict-observe-explain.<sup>5</sup> The sealed guess is what this lab adds.
 
-```mermaid
-flowchart LR
-  A["You pick a path<br/>and say why"] --> B["Profile: how likely<br/>is each idea?"]
-  A -- reason --> C["AI coach"]
-  C -- "idea it heard" --> B
-  B -- "one looks likely" --> D["Seal a guess about<br/>the next answer"]
-  B -- "none does" --> E["Choose the scenario<br/>likely to tell the most"]
-  D --> F["Next scenario"]
-  E --> F
-  F --> A
-  style D fill:#FFB020,stroke:#121110,color:#121110
-```
+<p align="center"><img src="docs/screenshots/how-it-works.svg" width="100%" alt="What happens after each answer. You answer with a path, how sure you are, and why. The AI coach reads the reason. The profile works out how likely each of eight ideas is. If one idea looks likely, the lab seals a guess about your next answer. If none does, it picks the scenario likely to tell the most. You answer the next one, and a sealed slip opens: confirmed or missed."></p>
 
 | Part | What it does | Code |
 |---|---|---|
