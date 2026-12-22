@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useCanvasBox } from "@/components/sim/canvas";
+import { Card } from "@/components/ui";
 
 export interface CurveSeries {
   key: string;
@@ -54,9 +55,9 @@ export function EvalCurve({ series, stopAt }: { series: CurveSeries[]; stopAt: n
   };
 
   return (
-    <figure className="card p-4 sm:p-5">
+    <Card as="figure" className="p-4 sm:p-5">
       <figcaption>
-        <p className="font-medium text-ink">Intuitions placed on the right side of 50%</p>
+        <p className="font-semibold text-ink">Intuitions placed on the right side of 50%</p>
         <p className="mt-0.5 text-sm text-ink-3">Simulated learners who fit the model, by number of predictions</p>
       </figcaption>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
@@ -124,7 +125,7 @@ export function EvalCurve({ series, stopAt }: { series: CurveSeries[]; stopAt: n
         {hover !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute top-2 z-10 w-44 border border-line-strong bg-surface px-3 py-2 text-xs text-ink-2"
+            className="pointer-events-none absolute top-2 z-10 w-44 rounded-control border-2 border-ink bg-surface px-3 py-2 text-xs text-ink-2"
             style={x(hover) > w / 2 ? { right: w - x(hover) + 10 } : { left: x(hover) + 10 }}
           >
             <p className="mb-1 text-ink-3">{hover === 0 ? "Before any prediction" : `After ${hover} prediction${hover > 1 ? "s" : ""}`}</p>
@@ -139,7 +140,7 @@ export function EvalCurve({ series, stopAt }: { series: CurveSeries[]; stopAt: n
         )}
       </div>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink">Show the numbers</summary>
+        <summary className="cursor-pointer py-3 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink">Show the numbers</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
             <thead className="border-b border-line text-ink-3">
@@ -163,6 +164,6 @@ export function EvalCurve({ series, stopAt }: { series: CurveSeries[]; stopAt: n
           </table>
         </div>
       </details>
-    </figure>
+    </Card>
   );
 }

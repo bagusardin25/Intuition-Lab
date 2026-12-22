@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { GuessSlip } from "@/components/GuessSlip";
 import { Evaluation } from "@/components/method/Evaluation";
-import { ITEMS } from "@/lib/data/items";
+import { Reveal } from "@/components/Reveal";
+import { ButtonLink, Card, SampleTag, Stamp } from "@/components/ui";
+import { ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
+import { SUSPECT_AT, nextGuess } from "@/lib/guess";
+import { newSession, predict } from "@/lib/session-state";
 
 export const metadata: Metadata = {
   title: "How it works — Intuition Lab",
@@ -10,13 +14,56 @@ export const metadata: Metadata = {
 
 function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 border-t border-line py-12">
+    <section id={id} aria-labelledby={`${id}-h`} className="border-t-2 border-ink/10 py-12">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 id={`${id}-h`} className="mt-2 font-display text-[32px] font-extrabold uppercase leading-none sm:text-[40px]">
+      <h2 id={`${id}-h`} className="mt-1 font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-balance sm:text-4xl">
         {title}
       </h2>
       <div className="mt-5 space-y-4 text-[16px] leading-relaxed text-ink-2">{children}</div>
     </section>
+  );
+}
+
+/** One guess, made by the same code as in the lab, and what each stamp means. Cached: a session carries the time. */
+async function SealedGuess() {
+  "use cache";
+  const first = getItem("brokenString");
+  const pick = first.options.find((o) => o.signature.includes("I5"))!;
+  const guess = nextGuess(predict(newSession("example"), first.id, pick.id, 2))!;
+  return (
+    <div className="grid gap-x-8 gap-y-6 pt-2 sm:grid-cols-2">
+      <div>
+        <SampleTag>Example, computed by the lab’s own model</SampleTag>
+        <Reveal className="mt-3">
+          <GuessSlip guess={guess} stamp="sealed" animate />
+        </Reveal>
+        <p className="mt-3 text-sm text-ink-3">
+          Written after one prediction, in “{first.title}”: the student picked “{pick.label}” and was fairly sure.
+        </p>
+      </div>
+      <dl className="space-y-3.5 text-sm">
+        <div>
+          <dt><Stamp kind="suspected" /></dt>
+          <dd className="mt-1">At {Math.round(SUSPECT_AT * 100)}% or more, or the AI coach heard the idea in a reason.</dd>
+        </div>
+        <div>
+          <dt><Stamp kind="sealed" /></dt>
+          <dd className="mt-1">The guess is written down before the scenario shows.</dd>
+        </div>
+        <div>
+          <dt><Stamp kind="confirmed" /></dt>
+          <dd className="mt-1">The guess came true.</dd>
+        </div>
+        <div>
+          <dt><Stamp kind="missed" /></dt>
+          <dd className="mt-1">The guess did not come true.</dd>
+        </div>
+        <div>
+          <dt><Stamp kind="not decided" /></dt>
+          <dd className="mt-1">The guess was about your reason, and there was none the AI coach could read.</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 
@@ -25,12 +72,14 @@ export default function MethodPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <p className="eyebrow">Method &amp; evaluation</p>
-      <h1 className="mt-3 font-display text-[44px] font-extrabold uppercase leading-[0.95] sm:text-[60px]">How Intuition Lab decides what you think.</h1>
+      <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
+        How Intuition Lab decides <mark className="marker marker-draw">what you think.</mark>
+      </h1>
       <p className="mt-5 text-[17px] leading-relaxed text-ink-2">
         A short, honest account of the model, the evaluation, and what it can’t tell you yet. Everything here can be
         reproduced from the repository.
       </p>
-      <nav aria-label="On this page" className="mt-8 flex flex-wrap gap-2 text-sm">
+      <nav aria-label="On this page" className="mb-12 mt-8 flex flex-wrap gap-2 text-sm">
         {[
           ["#idea", "The idea"],
           ["#measures", "What it measures"],
@@ -41,7 +90,7 @@ export default function MethodPage() {
           ["#pilot", "Pilot plan"],
           ["#sources", "Sources"],
         ].map(([href, label]) => (
-          <a key={href} href={href} className="chip border border-line bg-surface font-mono text-[11px] uppercase tracking-[0.04em] text-ink-2 hover:border-ink hover:text-ink">
+          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink/15 bg-surface px-4 font-semibold text-ink-2 hover:border-ink hover:text-ink">
             {label}
           </a>
         ))}
@@ -56,13 +105,12 @@ export default function MethodPage() {
         </p>
         <p>
           Intuition Lab adds one thing: each choice is treated as <em>evidence</em> about specific intuitions, so the lab
-          can tell which ones a student holds — and choose the next scenario that best separates the remaining
-          possibilities.
+          can suspect the ones a student holds, then pick a scenario that puts the suspicion to the test.
         </p>
       </Section>
 
       <Section id="measures" eyebrow="02" title="Eight intuitions from the FCI taxonomy.">
-        <div className="card overflow-x-auto">
+        <Card className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="border-b border-line text-ink-3">
               <tr>
@@ -83,7 +131,7 @@ export default function MethodPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
         <p className="text-sm text-ink-3">
           Priors are assumed, literature-informed starting points — not measured prevalence. CI groups CI2 (force
           compromise) and CI3 (last force determines motion). {ITEMS.length} prediction items in 6 scenario families;
@@ -128,7 +176,8 @@ export default function MethodPage() {
             that it says “possible, tested once”.
           </li>
         </ol>
-        <p className="text-sm text-ink-3">
+        <SealedGuess />
+        <p className="text-sm text-ink-3 [&_.font-mono]:text-xs">
           Code: <span className="font-mono">lib/engine/index.ts</span>, <span className="font-mono">lib/guess.ts</span> · tests:{" "}
           <span className="font-mono">lib/engine/engine.test.ts</span>, <span className="font-mono">lib/guess.test.ts</span>
         </p>
@@ -142,7 +191,7 @@ export default function MethodPage() {
           the bumpers touch or separate, the puck stops — are found by root-finding to within 10⁻¹² s, and the forces
           switch at that exact instant. The arrows, gauges, readouts and graph on the stage are read from the same run.
         </p>
-        <div className="card overflow-x-auto">
+        <Card className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="border-b border-line text-ink-3">
               <tr>
@@ -155,13 +204,13 @@ export default function MethodPage() {
               {ITEMS.map((it) => (
                 <tr key={it.id} className="border-b border-line align-top last:border-0">
                   <td className="px-4 py-2.5 text-ink">{it.title}</td>
-                  <td className="px-4 py-2.5 font-mono text-[11.5px] leading-relaxed">{it.sim.law(it.real, it.sim.params).equation}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs leading-relaxed">{it.sim.law(it.real, it.sim.params).equation}</td>
                   <td className="px-4 py-2.5 text-[13px] leading-relaxed">{it.brief.assumptions.join(" ")}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
         <p>Constants and contact models:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>g = 9.81 m/s². Air resistance is off unless a scenario’s Explore panel switches it on; then it is quadratic drag, F = ½ ρ C<sub>d</sub> A v² with ρ = 1.2 kg/m³.</li>
@@ -179,7 +228,7 @@ export default function MethodPage() {
           <li>Crash and push: forces equal and opposite at every instant, momentum conserved, no energy created, restitution within ±0.05 of the setting, push on the car = m<sub>car</sub> a.</li>
           <li>Every option shares the real setup until the decision moment, and every correct option is the simulated run itself.</li>
         </ul>
-        <p className="text-sm text-ink-3">
+        <p className="text-sm text-ink-3 [&_.font-mono]:text-xs">
           Code: <span className="font-mono">lib/physics/core.ts</span>, <span className="font-mono">lib/physics/models.ts</span> · tests:{" "}
           <span className="font-mono">lib/physics/models.test.ts</span>, <span className="font-mono">lib/physics/physics.test.ts</span> · run with{" "}
           <span className="font-mono">npm test</span>
@@ -223,10 +272,8 @@ export default function MethodPage() {
         </ul>
       </Section>
 
-      <div className="border-t border-line pt-8">
-        <Link href="/lab" className="btn-primary h-11 px-5">
-          Try the lab
-        </Link>
+      <div className="border-t-2 border-ink/10 pt-8">
+        <ButtonLink href="/lab">Try the lab</ButtonLink>
       </div>
     </main>
   );

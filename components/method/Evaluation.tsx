@@ -1,4 +1,5 @@
 import { EvalCurve } from "@/components/method/EvalCurve";
+import { Card } from "@/components/ui";
 import type { TaggerMetrics } from "@/lib/coach/metrics";
 import { DEFAULT_STOP } from "@/lib/engine";
 import type { EvalReport } from "@/lib/eval/simulate";
@@ -63,8 +64,8 @@ export function Evaluation() {
         )}
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">When students don’t fit the model</h3>
-      <div className="card overflow-x-auto">
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">When students don’t fit the model</h3>
+      <Card className="overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">
           <caption className="sr-only">Accuracy of the profile for six kinds of simulated learners</caption>
           <thead className="border-b border-line text-ink-3">
@@ -94,13 +95,13 @@ export function Evaluation() {
             })}
           </tbody>
         </table>
-      </div>
+      </Card>
       <p className="text-sm text-ink-3">
         “Right” means on the correct side of 50%. Brackets show the 95% interval. Only {pct(main.stopping.stoppedBeforeMax)} of simulated learners
         reach a clear profile before prediction {END}, so expect to make all {END}.
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">Why the lab tests a likely intuition twice</h3>
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">Why the lab tests a likely intuition twice</h3>
       <p>
         One wrong answer can be a slip. With the second test, an intuition the lab calls likely was really there{" "}
         <span className="font-semibold text-ink">{pct(main.secondLook.with.likelyRight)}</span> of the time, instead of {pct(main.secondLook.without.likelyRight)}. For
@@ -108,12 +109,12 @@ export function Evaluation() {
         {(Math.min(...cost) * 100).toFixed(1)} to {(Math.max(...cost) * 100).toFixed(1)} points of overall accuracy. We chose to be wrong less often when we name an idea.
       </p>
 
-      <h3 className="pt-2 text-lg font-semibold text-ink">Reading explanations</h3>
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">Reading explanations</h3>
       <p>
         We scored the coach on {tagger.dataset.test} sentences we wrote from the FCI descriptions. They are not real student text, and we wrote
         the offline rules too, so expect lower scores in a classroom.
       </p>
-      <div className="card overflow-x-auto">
+      <Card className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <caption className="sr-only">How well each coach recognises an intuition in a written explanation</caption>
           <thead className="border-b border-line text-ink-3">
@@ -137,12 +138,12 @@ export function Evaluation() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
       <p className="text-sm text-ink-3">
         {tagger.claude ? "" : "The AI coach has not been scored yet. "}
         The offline rules find only {share(tagger.rules.test.recall)} of the intuitions, so they never change your profile.
       </p>
-      <p className="text-sm text-ink-3">
+      <p className="text-sm text-ink-3 [&_.font-mono]:text-xs">
         Reproduce: <span className="font-mono">npm run eval</span> · <span className="font-mono">npm run eval:tagger</span> · raw results in{" "}
         <span className="font-mono">evidence/</span>
       </p>

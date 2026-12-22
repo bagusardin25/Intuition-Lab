@@ -1,17 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Big_Shoulders, Martian_Mono } from "next/font/google";
+import { Archivo, Bricolage_Grotesque, Martian_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
+import { buttonLook } from "@/components/ui";
 import "./globals.css";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"], axes: ["wdth"] });
-const bigShoulders = Big_Shoulders({
-  variable: "--font-big-shoulders",
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  adjustFontFallback: false, // no metric overrides exist for this face; globals.css falls back to Arial Narrow
-  fallback: ["Arial Narrow", "sans-serif"],
-});
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Intuition Lab — physics that reads your intuition",
@@ -20,14 +15,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E4E2DC",
+  themeColor: "#f6f1e7",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${archivo.variable} ${martian.variable} ${bigShoulders.variable} h-full antialiased`}>
+    <html lang="en" className={`${archivo.variable} ${martian.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-paper text-ink">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn-secondary">
+        <a href="#main" className={buttonLook("secondary", "sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-5")}>
           Skip to content
         </a>
         <SiteHeader />

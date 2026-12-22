@@ -19,7 +19,7 @@ interface Props {
 export function PredictionOptions({ item, value, onChange, onHover, disabled }: Props) {
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="mb-2 text-sm font-medium text-ink">Your prediction</legend>
+      <legend className="mb-2 text-sm font-semibold text-ink">Your prediction</legend>
       <div role="radiogroup" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1" onMouseLeave={() => onHover(null)}>
         {item.options.map((o) => {
           const checked = value === o.id;
@@ -27,8 +27,8 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
             <label
               key={o.id}
               onMouseEnter={() => onHover(o.id)}
-              className={`group relative flex cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border p-2 transition-colors lg:px-3 lg:py-2.5 ${
-                checked ? "border-ink bg-you-wash shadow-[inset_3px_0_0_var(--color-you)]" : "border-line bg-surface hover:border-line-strong"
+              className={`group relative flex cursor-pointer items-center gap-3 rounded-card border-2 p-2 transition-[background-color,border-color,box-shadow] lg:rounded-control lg:py-2 ${
+                checked ? "border-ink bg-you-wash shadow-[0_3px_0_0_var(--color-ink)]" : "border-ink/15 bg-surface hover:border-ink/50"
               }`}
             >
               <input
@@ -45,13 +45,13 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
                 item={item}
                 mode="thumb"
                 optionId={o.id}
-                className="w-28 shrink-0 overflow-hidden rounded-[3px] border border-stage-line lg:hidden"
+                className="w-28 shrink-0 overflow-hidden rounded-control lg:hidden"
                 label={`Option ${o.letter ?? o.id}: ${o.label}`}
               />
               <span className="flex min-w-0 items-start gap-2.5">
                 <span
                   aria-hidden="true"
-                  className={`mt-px grid size-5 shrink-0 place-items-center rounded-[3px] border font-mono text-[11px] font-semibold ${
+                  className={`-my-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 font-mono text-[11px] font-semibold ${
                     checked ? "border-ink bg-you text-ink" : "border-line-strong text-ink-2"
                   }`}
                 >
@@ -59,7 +59,7 @@ export function PredictionOptions({ item, value, onChange, onHover, disabled }: 
                 </span>
                 <span className="text-sm leading-snug text-ink">{o.label}</span>
               </span>
-              <span className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" />
+              <span className="pointer-events-none absolute inset-0 rounded-[inherit] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" />
             </label>
           );
         })}

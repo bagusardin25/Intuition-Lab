@@ -1,6 +1,8 @@
 "use client";
 
+import { ChevronDown, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Card } from "@/components/ui";
 import { sampleAt } from "@/lib/physics/core";
 import type { Params } from "@/lib/physics/models";
 import { buildWith, fmt } from "@/lib/data/items";
@@ -155,12 +157,12 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
     setPlaying(false);
     setTime(Number.POSITIVE_INFINITY); // show the whole new run at once; press play to watch it
   };
-  const strip = "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-stage-line px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em]";
+  const strip = "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-stage-line px-3 py-1.5 font-mono text-xs";
   return (
     <>
       <div
         ref={plateRef}
-        className="order-1 min-w-0 self-start overflow-hidden rounded-[var(--radius-card)] border border-stage-line bg-stage text-stage-text lg:col-start-1 lg:row-start-1 lg:rounded-b-none"
+        className="order-1 min-w-0 self-start overflow-hidden rounded-card border-2 border-ink bg-stage text-stage-text lg:col-start-1 lg:row-start-1 lg:rounded-b-none lg:border-b-0"
       >
         {/* plate: the box has its final height before the canvas is measured, so nothing jumps between phases */}
         <div ref={stageRef} className="aspect-[1.6] max-h-[430px] w-full">
@@ -175,10 +177,10 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
         {/* what is going on: under the plate, so it never covers the paths */}
         {phase === "predict" && (
           <div className={strip}>
-            <p className={mode === "decide" ? "text-you" : ""}>{mode === "decide" ? "Paused · what happens next?" : "Setup · watch what’s happening"}</p>
+            <p className={mode === "decide" ? "text-you" : ""}>{mode === "decide" ? "Paused: what happens next?" : "Setup: watch what’s happening"}</p>
             {mode === "decide" && (
-              <button type="button" onClick={replay} className="stage-btn ml-auto h-7">
-                ↺ Replay<span className="hidden sm:inline"> setup</span>
+              <button type="button" onClick={replay} className="stage-btn ml-auto">
+                <RotateCcw className="size-4" aria-hidden="true" /> Replay<span className="hidden sm:inline"> setup</span>
               </button>
             )}
           </div>
@@ -193,10 +195,11 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
         {phase === "reveal" && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-stage-line px-3 py-2 sm:gap-x-3">
             <button type="button" onClick={replay} className="stage-btn" aria-label="Replay from the start">
-              ↺ <span className="hidden sm:inline">Replay</span>
+              <RotateCcw className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Replay</span>
             </button>
-            <button type="button" onClick={togglePlay} className="stage-btn w-[74px]" aria-label={playing ? "Pause" : "Play"}>
-              {playing ? "❚❚ Pause" : "▶ Play"}
+            <button type="button" onClick={togglePlay} className="stage-btn w-24">
+              {playing ? <Pause className="size-4 fill-current" aria-hidden="true" /> : <Play className="size-4 fill-current" aria-hidden="true" />}
+              {playing ? "Pause" : "Play"}
             </button>
             <label className="flex min-w-[140px] flex-1 items-center gap-2">
               <span className="sr-only">Time</span>
@@ -229,8 +232,8 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
               ))}
             </div>
             {choice && !exploring && choice !== item.correctOptionId && (
-              <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em]">
-                <input type="checkbox" checked={showPred} onChange={(e) => setShowPred(e.target.checked)} className="accent-[var(--color-you)]" />
+              <label className="flex min-h-11 cursor-pointer items-center gap-1.5 text-[13px] font-semibold lg:min-h-9">
+                <input type="checkbox" checked={showPred} onChange={(e) => setShowPred(e.target.checked)} className="size-4 accent-you" />
                 <span className="text-you">
                   <span className="hidden sm:inline">my prediction</span>
                   <span className="sm:hidden">my guess</span>
@@ -244,7 +247,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
               aria-controls={`explore-${item.id}`}
               className={`stage-btn ml-auto sm:ml-0 ${exploreOpen ? "border-flash text-flash" : ""}`}
             >
-              Explore {exploreOpen ? "▴" : "▾"}
+              Explore <ChevronDown className={`size-4 max-sm:hidden ${exploreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -253,11 +256,11 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
         {phase === "reveal" && exploreOpen && (
           <div id={`explore-${item.id}`} className="border-t border-stage-line px-3 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-flash">Explore · change the setup, the physics re-runs</p>
+              <p className="text-sm font-semibold text-flash">Explore: change the setup and the physics runs again</p>
               {exploring && (
                 <button
                   type="button"
-                  className="font-mono text-[11px] uppercase tracking-[0.06em] text-stage-text underline underline-offset-2 hover:text-flash"
+                  className="min-h-11 cursor-pointer text-[13px] font-semibold text-stage-text underline underline-offset-2 hover:text-flash lg:min-h-0"
                   onClick={() => {
                     setParams(item.sim.params);
                     setPlaying(false);
@@ -271,12 +274,12 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
             <div className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {item.sim.controls.map((c) =>
                 c.kind === "toggle" ? (
-                  <label key={c.key} className="flex cursor-pointer items-center justify-between gap-3 text-[13px] text-flash">
+                  <label key={c.key} className="flex cursor-pointer items-center justify-between gap-3 text-sm text-flash">
                     <span>{c.label}</span>
-                    <input type="checkbox" checked={params[c.key] === true} onChange={(e) => setParam(c.key, e.target.checked)} className="h-4 w-4 accent-[var(--color-flash)]" />
+                    <input type="checkbox" checked={params[c.key] === true} onChange={(e) => setParam(c.key, e.target.checked)} className="size-4 accent-flash" />
                   </label>
                 ) : (
-                  <label key={c.key} className="block text-[13px] text-flash">
+                  <label key={c.key} className="block text-sm text-flash">
                     <span className="flex items-baseline justify-between gap-3">
                       <span>{c.label}</span>
                       <span className="font-mono text-[12px] tabular-nums">
@@ -297,25 +300,25 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
                 ),
               )}
             </div>
-            <p className="mt-2 text-[12px] text-stage-text">The whole new run is drawn at once — press ▶ Play to watch it. Your prediction is hidden while you explore.</p>
+            <p className="mt-2 text-[13px] text-stage-text">The whole new run is drawn at once. Press Play to watch it. Your prediction is hidden while you explore.</p>
           </div>
         )}
 
       </div>
 
-      <div className="order-3 mt-5 min-w-0 self-start overflow-hidden rounded-[var(--radius-card)] border border-stage-line bg-stage text-stage-text lg:col-start-1 lg:row-start-2 lg:mt-0 lg:rounded-t-none lg:border-t-0">
+      <div className="order-3 mt-5 min-w-0 self-start overflow-hidden rounded-card border-2 border-ink bg-stage text-stage-text lg:col-start-1 lg:row-start-2 lg:mt-0 lg:rounded-t-none lg:border-t-0">
         {/* readouts */}
         <dl
-          className="grid grid-cols-2 gap-px bg-stage-line sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+          className="grid grid-cols-2 gap-px bg-stage-line sm:grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:border-t lg:border-stage-line"
           style={{ "--n": readouts.length } as React.CSSProperties}
           aria-label="Live readouts"
         >
           {readouts.map((r, i) => (
             <div key={i} className="flex flex-col justify-between bg-stage px-3 py-2 last:odd:col-span-2 sm:last:odd:col-span-1">
-              <dt className="font-mono text-[10px] uppercase leading-[1.35] tracking-[0.04em] text-stage-text">{r.label}</dt>
+              <dt className="font-mono text-[11px] leading-[1.35] text-stage-text">{r.label}</dt>
               <dd className={`font-mono text-[15px] tabular-nums ${r.tone === "force" ? "text-force" : "text-flash"}`}>
                 {hidden && r.secret ? "?" : r.value}
-                <span className="ml-1 text-[10px] text-stage-text">{r.unit}</span>
+                <span className="ml-1 text-[11px] text-stage-text">{r.unit}</span>
               </dd>
             </div>
           ))}
@@ -330,7 +333,7 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
             style={{ width: "100%", height: plotSize.h || undefined, display: "block" }}
           />
         </div>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-stage-line px-3 py-2 font-mono text-[10.5px] text-stage-text">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-stage-line px-3 py-2 font-mono text-[11px] text-stage-text">
           <Key color="var(--color-flash)">what really happens</Key>
           <Key color="var(--color-you)" dashed>
             your prediction
@@ -349,12 +352,12 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
       </div>
 
       {law && (
-        <section className="card order-4 mt-5 min-w-0 self-start p-5 lg:col-start-1 lg:row-start-3" aria-labelledby="law-title">
-          <p className="eyebrow">{exploring ? "The numbers · your explore settings" : "The numbers behind this run"}</p>
-          <h3 id="law-title" className="mt-2 font-display text-[24px] font-extrabold uppercase leading-none tracking-tight">
+        <Card as="section" className="order-4 mt-5 min-w-0 self-start p-5 lg:col-start-1 lg:row-start-3" aria-labelledby="law-title">
+          <p className="eyebrow">{exploring ? "The numbers for your explore settings" : "The numbers behind this run"}</p>
+          <h3 id="law-title" className="mt-1 font-display text-2xl font-extrabold leading-tight tracking-tight">
             {law.name}
           </h3>
-          <p className="mt-3 inline-block rounded-[3px] bg-stage px-2.5 py-1.5 font-mono text-[12.5px] text-flash">{law.equation}</p>
+          <p className="mt-3 inline-block rounded-control bg-stage px-3 py-2 font-mono text-[13px] text-flash">{law.equation}</p>
           <ul className="mt-3 space-y-2 text-[15px] leading-relaxed text-ink-2">
             {law.numbers.map((n) => (
               <li key={n} className="flex gap-2.5">
@@ -363,11 +366,11 @@ export function Stage({ item, phase, choice, hover, onRunDone, showPhysics, plat
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-ink-3">
+          <p className="mt-3 text-[13px] text-ink-3">
             Numbers computed live from the simulation: the forces are integrated with a 4th-order Runge–Kutta step every 1 ms.{" "}
             {phase === "reveal" && !exploreOpen && "Open Explore above to change the setup."}
           </p>
-        </section>
+        </Card>
       )}
     </>
   );

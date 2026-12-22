@@ -1,5 +1,6 @@
 "use client";
 
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { LabIntro, ScenarioBrief } from "@/components/lab/ScenarioBrief";
 import { CoachBubble, CoachReply, CoachThinking, ExplainBox, StudentBubble } from "@/components/lab/CoachPanel";
 import { PredictionOptions } from "@/components/lab/PredictionOptions";
 import { ProfileRail } from "@/components/lab/ProfileRail";
+import { BottomBar, Button, Card, TopBar, type ButtonVariant } from "@/components/ui";
 import { closeWith, explain } from "@/lib/api";
 import { ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTIONS, priorMarginals } from "@/lib/data/misconceptions";
@@ -36,6 +38,8 @@ function profileMoves(h: HistoryEntry | undefined): ProfileMove[] {
     .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
     .slice(0, 3);
 }
+
+const STEPS: [string, string, string, string] = ["Predict", "Watch", "Explain", "Physics"];
 
 /** Sticky header plus a little air. */
 const TOP = 68;
@@ -189,8 +193,8 @@ export function LabClient() {
     toTop();
   };
 
-  const restartButton = (label: string, className: string) => (
-    <ConfirmButton question={`Erase ${count(lab.count, "prediction")}?`} confirmLabel="Erase" onConfirm={restart} skip={lab.count === 0} className={className}>
+  const restartButton = (label: string, variant: ButtonVariant) => (
+    <ConfirmButton question={`Erase ${count(lab.count, "prediction")}?`} confirmLabel="Erase" onConfirm={restart} skip={lab.count === 0} variant={variant}>
       {label}
     </ConfirmButton>
   );
@@ -206,9 +210,9 @@ export function LabClient() {
     return (
       <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="self-start rounded-[var(--radius-card)] bg-stage p-6 text-flash sm:p-8">
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stage-text">Profile ready · {count(lab.count, "prediction")}</p>
-            <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-display text-[44px] font-extrabold uppercase leading-[0.95] focus:outline-none sm:text-[56px]">
+          <section className="self-start rounded-card bg-stage p-6 text-flash sm:p-8">
+            <p className="text-sm font-semibold text-stage-text">Profile ready after {count(lab.count, "prediction")}</p>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-2 font-display text-4xl font-extrabold leading-[1.05] tracking-tight focus:outline-none sm:text-5xl">
               Your intuitions have a shape.
             </h1>
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-stage-text">
@@ -218,29 +222,29 @@ export function LabClient() {
             </p>
             {flagged.length > 0 && (
               <div className="mt-6">
-                <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stage-text">Worth a closer look</p>
+                <p className="text-sm font-semibold text-stage-text">Worth a closer look</p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {flagged.map((c) => (
-                    <li key={c} className={`chip h-7 px-2.5 text-[13px] font-semibold ${tested[c] < 2 ? "border border-you text-you" : "bg-you text-ink"}`}>
+                    <li key={c} className={`chip border-2 border-you text-[13px] font-semibold ${tested[c] < 2 ? "text-you" : "bg-you text-ink"}`}>
                       {MISCONCEPTIONS[c].name}
-                      <span className="font-mono text-[11px]">{Math.round(marginals[c] * 100)}%</span>
-                      {tested[c] < 2 && <span className="text-[11px] font-medium">tested once</span>}
+                      <span className="font-mono text-xs">{Math.round(marginals[c] * 100)}%</span>
+                      {tested[c] < 2 && <span className="text-xs font-medium">tested once</span>}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                className="btn-flash"
+              <Button
+                variant="flash"
                 onClick={() => {
                   lab.finish();
                   router.push("/profile");
                 }}
               >
                 See my profile
-              </button>
-              {restartButton("Start over", "btn text-stage-text hover:text-flash")}
+              </Button>
+              {restartButton("Start over", "ghost")}
             </div>
           </section>
           <ProfileRail marginals={marginals} answered={lab.count} tested={tested} />
@@ -253,7 +257,6 @@ export function LabClient() {
   const correct = choice === item.correctOptionId;
   const diagnosed = !correct && chosen ? chosen.signature.map((c) => MISCONCEPTIONS[c].name) : [];
   const position = response ? lab.count : lab.count + 1;
-  const planned = DEFAULT_STOP.maxItems;
   const choiceMoves = profileMoves(fromChoice);
   const reasonMoves = profileMoves(fromReason);
   const busy = waiting?.itemId === item.id ? waiting : null;
@@ -268,12 +271,13 @@ export function LabClient() {
           : "";
 
   const verdictLine = (
-    <div className="card border-l-4 px-4 py-3" style={{ borderLeftColor: correct ? "var(--color-ink)" : "var(--color-you)" }}>
-      <p className="font-display text-[22px] font-extrabold uppercase leading-tight tracking-tight">{correct ? "Your prediction matched." : "Surprise: not what you predicted."}</p>
-      <p className="mt-1 text-[13.5px] leading-snug text-ink-2">
-        You picked “{chosen?.label}”.{!correct && item.traced.length > 0 && !item.sim.forcesAreTheQuestion && " Amber is your prediction, white is what happened."}
+    <Card strong className="px-4 py-3">
+      <p className="font-display text-xl font-extrabold leading-tight tracking-tight">{correct ? "Your prediction matched." : "Surprise: not what you predicted."}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink">
+        You picked <mark className="marker marker-draw">{chosen?.label}</mark>.
+        {!correct && item.traced.length > 0 && !item.sim.forcesAreTheQuestion && <span className="text-ink-2"> Amber is your prediction, white is what happened.</span>}
       </p>
-    </div>
+    </Card>
   );
 
   const conversation = phase === "reveal" && (
@@ -341,12 +345,12 @@ export function LabClient() {
               <CoachBubble>{response.closing}</CoachBubble>
             </div>
           )}
-          <section className="card p-4" aria-labelledby="outcome-title">
+          <Card as="section" className="p-4" aria-labelledby="outcome-title">
             <h2 id="outcome-title" className="eyebrow">
               What happened, and why
             </h2>
-            <p className="mt-2 text-[15.5px] leading-relaxed text-ink">{item.outcome}</p>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-ink-3">{item.brief.read}</p>
+            <p className="mt-2 leading-relaxed text-ink">{item.outcome}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-3">{item.brief.read}</p>
             {diagnosed.length > 0 && (
               <p className="mt-3 text-sm text-ink-2">
                 Your prediction fits the intuition{" "}
@@ -372,13 +376,13 @@ export function LabClient() {
                 ))}
               </ul>
             )}
-          </section>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="min-w-0 flex-1 text-sm leading-snug text-ink-3">{lab.checkpoint ? "That is enough for a first profile." : "The next scenario is chosen from your answers so far."}</p>
-            <button className="btn-primary" onClick={goNext}>
-              {lab.checkpoint ? "See what we found" : "Next scenario →"}
-            </button>
-          </div>
+          </Card>
+          <p className="text-sm leading-snug text-ink-3">{lab.checkpoint ? "That is enough for a first profile." : "The next scenario is chosen from your answers so far."}</p>
+          <BottomBar>
+            <Button className="w-full" onClick={goNext}>
+              {lab.checkpoint ? "See what we found" : "Next scenario"}
+            </Button>
+          </BottomBar>
         </div>
       )}
     </div>
@@ -387,7 +391,7 @@ export function LabClient() {
   const profile = (
     <>
       <ProfileRail marginals={shown} previous={unveiled ? fromChoice?.before : null} answered={response && !unveiled ? lab.count - 1 : lab.count} tested={tested} />
-      <p className="mt-3 px-1 text-xs text-ink-3">
+      <p className="mt-3 px-1 text-sm text-ink-3">
         New here?{" "}
         <Link href="/method" className="underline underline-offset-2 hover:text-ink">
           How the lab decides what to ask next
@@ -398,43 +402,30 @@ export function LabClient() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-5 sm:px-6 sm:pt-6">
+    <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-4 sm:px-6 lg:pt-3">
       {lab.count === 0 && phase === "predict" && !introClosed && <LabIntro onClose={() => setIntroClosed(true)} />}
 
-      {/* top band: what is being simulated */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:items-start lg:gap-8">
-        <section aria-labelledby="scenario-title" className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="eyebrow">
-              Scenario {position}
-              <span className="text-ink-3/70"> / up to {planned}</span> · {item.view === "top" ? "top view" : "side view"}
-            </p>
-            <div className="flex items-center gap-2">
-              <ol className="hidden items-center gap-1 sm:flex" aria-label="Progress">
-                {Array.from({ length: planned }).map((_, i) => (
-                  <li
-                    key={i}
-                    className={`h-1.5 w-5 rounded-[1px] ${i < position - (phase === "predict" ? 1 : 0) ? "bg-ink" : i === position - 1 ? "bg-you" : "bg-line-strong/40"}`}
-                  />
-                ))}
-              </ol>
-              {restartButton("Restart", "btn-ghost h-8 px-2 text-xs")}
-            </div>
-          </div>
-          <h1 id="scenario-title" ref={headingRef} tabIndex={-1} className="mt-1.5 font-display text-[40px] font-extrabold uppercase leading-[0.95] tracking-tight focus:outline-none sm:text-[48px]">
-            {item.title}
-          </h1>
-          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-2">{item.prompt}</p>
-          <p className="mt-1.5 text-[16px] font-semibold text-ink">
-            <span className="mr-2 inline-block rounded-[2px] bg-you px-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink align-[2px]">Predict</span>
-            {item.question}
-          </p>
-        </section>
+      <TopBar
+        caption={`Scenario ${position} of up to ${DEFAULT_STOP.maxItems}`}
+        title={item.title}
+        titleRef={headingRef}
+        steps={STEPS}
+        step={phase === "predict" ? 1 : phase === "run" ? 2 : step === "physics" ? 4 : 3}
+      >
+        {restartButton("Restart", "ghost")}
+      </TopBar>
+
+      {/* what is being simulated */}
+      <div className="mt-4 grid gap-4 lg:mt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:items-start lg:gap-8">
+        <div className="min-w-0">
+          <p className="max-w-2xl leading-relaxed text-ink-2">{item.prompt}</p>
+          <p className="mt-2 font-display text-xl font-bold leading-snug text-ink">{item.question}</p>
+        </div>
         <ScenarioBrief item={item} />
       </div>
 
       {/* One column on a phone: plate, then choices or conversation, then readouts, numbers and profile. */}
-      <div className="mt-5 grid lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
+      <div className="mt-5 grid lg:mt-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
         <Stage
           key={`${item.id}-${phase}`}
           item={item}
@@ -454,10 +445,13 @@ export function LabClient() {
             <div className="space-y-4">
               <PredictionOptions item={item} value={choice} onChange={(id) => pick({ choice: id })} onHover={setHover} />
               <ConfidencePicker value={confidence} onChange={(v) => pick({ confidence: v })} />
-              <button className="btn-primary h-12 w-full text-[16px]" disabled={!choice || !confidence} onClick={run}>
-                Run the real physics ▶
-              </button>
-              {(!choice || !confidence) && <p className="text-xs text-ink-3">Pick what happens next and how sure you are. The option you pick is drawn on the plate.</p>}
+              <BottomBar>
+                <Button className="w-full" disabled={!choice || !confidence} onClick={run}>
+                  <Play className="size-4 fill-current" aria-hidden="true" />
+                  Run the real physics
+                </Button>
+              </BottomBar>
+              {(!choice || !confidence) && <p className="text-sm text-ink-3">Pick what happens next and how sure you are. The option you pick is drawn on the plate.</p>}
             </div>
           )}
           {conversation}
@@ -478,11 +472,11 @@ function LabSkeleton() {
     <main className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6" aria-busy="true">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
-          <div className="h-3 w-40 animate-pulse bg-surface-2" />
-          <div className="h-10 w-72 animate-pulse bg-surface-2" />
-          <div className="aspect-[1.6] max-h-[430px] w-full animate-pulse rounded-[var(--radius-card)] bg-stage" />
+          <div className="h-4 w-40 animate-pulse rounded-full bg-surface-2" />
+          <div className="h-10 w-72 animate-pulse rounded-control bg-surface-2" />
+          <div className="aspect-[1.6] max-h-[430px] w-full animate-pulse rounded-card bg-stage" />
         </div>
-        <div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-surface-2" />
+        <div className="h-96 animate-pulse rounded-card bg-surface-2" />
       </div>
     </main>
   );

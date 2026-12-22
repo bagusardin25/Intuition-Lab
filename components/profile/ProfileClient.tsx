@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { IntuitionRow, verdict } from "@/components/profile/IntuitionRow";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { ButtonLink, Card } from "@/components/ui";
 import { ITEMS, getItem } from "@/lib/data/items";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 import { timesTested } from "@/lib/engine";
@@ -17,8 +18,8 @@ export function ProfileClient() {
   if (!hydrated) {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6" aria-busy="true">
-        <div className="h-10 w-64 animate-pulse bg-surface-2" />
-        <div className="mt-6 h-96 animate-pulse rounded-[var(--radius-card)] bg-surface-2" />
+        <div className="h-10 w-64 animate-pulse rounded-control bg-surface-2" />
+        <div className="mt-6 h-96 animate-pulse rounded-card bg-surface-2" />
       </main>
     );
   }
@@ -27,13 +28,13 @@ export function ProfileClient() {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6">
         <p className="eyebrow">Your profile</p>
-        <h1 className="mt-3 font-display text-[44px] font-extrabold uppercase leading-none sm:text-[56px]">Nothing to show yet.</h1>
+        <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Nothing to show yet.</h1>
         <p className="mt-4 max-w-lg text-[17px] text-ink-2">
           Your profile is built from your predictions. Make a few in the lab first.
         </p>
-        <Link href="/lab" className="btn-primary mt-8 h-11 px-5">
+        <ButtonLink href="/lab" className="mt-7">
           Start the lab
-        </Link>
+        </ButtonLink>
       </main>
     );
   }
@@ -65,13 +66,13 @@ export function ProfileClient() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <p className="eyebrow">Your intuition profile · {count(session.responses.length, "prediction")}</p>
-      <h1 className="mt-3 font-display text-[40px] font-extrabold uppercase leading-[1.15] sm:text-[56px]">
+      <p className="eyebrow">Your intuition profile after {count(session.responses.length, "prediction")}</p>
+      <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
         {lead.length === 0 ? (
           <>Your intuitions look Newtonian so far.</>
         ) : (
           <>
-            {firm.length > 0 ? "Worth upgrading" : "Worth another test"}: <mark className="bg-you px-1.5 text-ink [box-decoration-break:clone]">{lead[0].name}</mark>
+            {firm.length > 0 ? "Worth upgrading" : "Worth another test"}: <mark className="marker marker-draw">{lead[0].name}</mark>
             {lead.length > 1 && <> and {lead.length - 1} more</>}.
           </>
         )}
@@ -93,25 +94,25 @@ export function ProfileClient() {
           const t = trail(mc.code);
           const prac = practice(mc.code);
           return (
-            <li key={mc.code} className="card px-5 py-2">
+            <Card as="li" key={mc.code} className="px-4 py-2 sm:px-5">
               <div className="flex items-start gap-4">
                 <span className={`mt-4 font-mono text-xs ${p >= 0.6 && tested[mc.code] > 0 ? "text-you-text" : "text-ink-3"}`}>{String(idx + 1).padStart(2, "0")}</span>
                 <div className="min-w-0 flex-1">
                   <IntuitionRow mc={mc} p={p} tested={tested[mc.code]} />
-                  <details className="group pb-3">
-                    <summary className="cursor-pointer list-none text-sm text-ink-2 hover:text-ink">
+                  <details className="group pb-1">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm text-ink-2 hover:text-ink">
                       <span className="underline decoration-line-strong underline-offset-2">
                         {verdict(p, tested[mc.code])}
                         {t.length > 0 ? ` · ${count(t.length, "piece")} of evidence` : " · this is the assumed average"}
                       </span>
                     </summary>
-                    <div className="mt-3 space-y-3 border-l-2 border-line pl-4">
+                    <div className="space-y-3 border-t border-line py-3">
                       {t.length > 0 && (
                         <ul className="space-y-1 text-sm text-ink-2">
                           {t.map((e, i) => (
                             <li key={i}>
                               {e.source === "prediction" ? "Prediction" : "Explanation"} in <span className="text-ink">{e.title}</span>:{" "}
-                              <span className="font-mono">
+                              <span className="whitespace-nowrap font-mono text-xs">
                                 {e.before}% → {e.after}%
                               </span>
                             </li>
@@ -127,27 +128,25 @@ export function ProfileClient() {
                       {prac.length > 0 && (
                         <p className="text-sm text-ink-3">Scenarios that test it next: {prac.join(", ")}.</p>
                       )}
-                      <p className="font-mono text-[11px] text-ink-3">{mc.fciRef} — Hestenes, Wells &amp; Swackhamer (1992), Table II</p>
+                      <p className="text-[13px] text-ink-3">{mc.fciRef}. Hestenes, Wells &amp; Swackhamer (1992), Table II</p>
                     </div>
                   </details>
                 </div>
               </div>
-            </li>
+            </Card>
           );
         })}
       </ol>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        <Link href="/lab" className="btn-primary">
-          {checkpoint ? "Back to the lab" : "Keep practising"}
-        </Link>
-        <ConfirmButton question={`Erase ${count(session.responses.length, "prediction")}?`} confirmLabel="Erase" onConfirm={reset} className="btn-secondary">
+      <div className="mt-10 flex flex-wrap items-center gap-3 border-t-2 border-ink/10 pt-6">
+        <ButtonLink href="/lab">{checkpoint ? "Back to the lab" : "Keep practising"}</ButtonLink>
+        <ConfirmButton question={`Erase ${count(session.responses.length, "prediction")}?`} confirmLabel="Erase" onConfirm={reset} variant="secondary">
           Start over
         </ConfirmButton>
-        <p className="w-full text-xs text-ink-3 sm:ml-auto sm:w-auto">
-          Estimates start from assumed averages and use a simple model — see{" "}
-          <Link href="/method#limits" className="underline underline-offset-2">
-            limits
+        <p className="w-full text-sm text-ink-3 sm:ml-auto sm:w-auto">
+          Estimates start from assumed averages and use a simple model:{" "}
+          <Link href="/method#limits" className="underline underline-offset-2 hover:text-ink">
+            see its limits
           </Link>
           .
         </p>

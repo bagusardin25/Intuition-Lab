@@ -2,20 +2,21 @@
 
 /*
  * Intuition Lab — "Strobe Plate" identity.
- * Paper-grey pages like a lab notebook; every simulation is a black photographic plate on which motion is
- * recorded as flash exposures (Edgerton's strobe photographs). Flash white = what really happens,
- * sodium amber = the student's own thinking, blue = forces. All text pairs checked ≥ 4.5:1, control borders ≥ 3:1.
+ * Warm paper with ink lines, hard shadows and rubber stamps. Every simulation is a black photographic plate on which
+ * motion is recorded as flash exposures (Edgerton's strobe photographs). Flash white = what really happens, sodium
+ * amber = the student's own thinking, blue = forces.
+ * Amber on paper is under 2:1: there it only goes behind ink text. As a line or as text it stays on the plates.
+ * components/style.test.ts checks that every text pair reaches 4.5:1.
  */
 @theme {
-  --color-paper: #e4e2dc;
-  --color-surface: #f1f0ec;
-  --color-surface-2: #dcd9d1;
+  --color-paper: #f6f1e7;
+  --color-surface: #fffdf8;
+  --color-surface-2: #ede4d3;
   --color-ink: #121110;
   --color-ink-2: #4d4a43;
   --color-ink-3: #5e5a51;
-  --color-line: #cfccc3;
+  --color-line: #d8cdb9;
   --color-line-strong: #77736a;
-  --color-faint: #a9a59a;
   --color-you: #ffb020;
   --color-you-text: #8a5500;
   --color-you-wash: #fbe7bf;
@@ -25,74 +26,200 @@
   --color-flash: #f6f3ea;
   --color-force: #7fb2ff;
   --color-ok: #2f6b45;
-  --color-warn: #8a5500;
   --color-err: #a3241a;
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-martian), ui-monospace, monospace;
-  --font-display: var(--font-big-shoulders), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 4px;
-  --radius-control: 3px;
-  --shadow-card: 0 1px 0 rgb(18 17 16 / 0.06);
-}
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
 
-html {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-thunk: thunk 280ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
 
-body {
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-::selection {
-  background: var(--color-you);
-  color: var(--color-ink);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.bg-stage :focus-visible,
-.bg-ink :focus-visible {
-  outline-color: var(--color-flash);
+  @keyframes thunk {
+    0% {
+      transform: scale(1.5) rotate(-11deg);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(0.96) rotate(-3.5deg);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) rotate(-4deg);
+      opacity: 1;
+    }
+  }
 }
 
-@utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 h-10 text-[15px] font-semibold transition-colors duration-150 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-40;
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    /* keeps a jump target or a focused field clear of the sticky header and of the button bar on phones */
+    scroll-padding-block: 5rem 6rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-you);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .bg-stage :focus-visible,
+  .bg-ink :focus-visible {
+    outline-color: var(--color-flash);
+  }
 }
-@utility btn-primary {
-  @apply btn bg-ink text-paper hover:bg-[#2b2925];
-}
-@utility btn-secondary {
-  @apply btn border border-line-strong bg-surface text-ink hover:bg-surface-2;
-}
-@utility btn-flash {
-  @apply btn bg-flash text-ink hover:bg-white;
-}
-@utility btn-ghost {
-  @apply btn text-ink-2 hover:text-ink hover:bg-surface-2;
-}
-@utility card {
-  @apply rounded-[var(--radius-card)] border border-line bg-surface;
-}
+
 @utility eyebrow {
-  @apply font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-3;
+  @apply text-sm font-semibold text-ink-3;
 }
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded-[3px] px-2 h-6 text-xs font-medium;
+  @apply inline-flex min-h-6 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
 }
 @utility stage-btn {
-  @apply inline-flex h-8 items-center justify-center gap-1 rounded-[3px] border border-stage-line px-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-stage-text transition-colors hover:border-[#5a564e] hover:text-flash cursor-pointer;
+  @apply inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-control border-2 border-stage-line px-3 text-[13px] font-semibold text-stage-text transition-colors hover:border-stage-text hover:text-flash lg:h-9;
 }
 @utility stage-range {
   accent-color: var(--color-flash);
-  height: 1.25rem;
+  height: 1.75rem;
   cursor: pointer;
+}
+
+@layer components {
+  /* Highlighter: marks the student's own idea, once per screen. */
+  .marker {
+    background: linear-gradient(transparent 24%, var(--color-you) 24% 92%, transparent 92%) left / 100% 100% no-repeat;
+    /* the ink runs past the words, the words stay in line with the text around them */
+    padding: 0 0.15em;
+    margin: 0 -0.15em;
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .marker-draw {
+    background-size: 0% 100%;
+    animation: swipe 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 380ms) forwards;
+  }
+
+  /* Rubber stamp. The colour comes from the text colour. */
+  .stamp {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.45rem;
+    border: 2px solid currentColor;
+    border-radius: 5px;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    font: 700 0.7rem/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: rotate(-4deg);
+  }
+  .stamp.animate-thunk::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 2px solid currentColor;
+    border-radius: 7px;
+    pointer-events: none;
+    animation: ink-ring 340ms var(--ease-out-expo) forwards;
+  }
+
+  /* Slip paper with torn edges, only for the lab's guesses. The shadow sits on the parent: a mask would cut it off. */
+  .receipt {
+    --tooth: 16px;
+    --mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
+    -webkit-mask: var(--mask);
+    mask: var(--mask);
+    background: var(--color-surface);
+  }
+  .receipt-shadow {
+    filter: drop-shadow(0 10px 18px rgb(18 17 16 / 0.14));
+  }
+
+  /* Entrances play once: .enter and .word on first paint, .reveal when scrolled into view (components/Reveal.tsx).
+     --i is the item's place in its group. */
+  .enter {
+    animation: lift-in 560ms var(--ease-out-expo) calc(var(--base, 0ms) + var(--i, 0) * 70ms) both;
+  }
+  .word {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.12em;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+    vertical-align: top;
+  }
+  .word > span {
+    display: inline-block;
+    animation: word-up 560ms var(--ease-out-expo) calc(var(--i, 0) * 50ms) both;
+  }
+  /* On phones the headline paints at once. Only the timing changes: without the animation itself, a resize would replay it. */
+  @media (width < 640px) {
+    .word > span {
+      animation-duration: 0s;
+      animation-delay: 0s;
+    }
+  }
+  /* Hidden only when scripts are on, because a script brings it back, and only when motion is welcome. */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .reveal {
+      transition:
+        opacity 620ms var(--ease-out-expo) calc(var(--i, 0) * 80ms),
+        transform 620ms var(--ease-out-expo) calc(var(--i, 0) * 80ms);
+    }
+    .reveal:not([data-in]) {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    .reveal:not([data-in]) .stamp,
+    .reveal:not([data-in]) .stamp::after {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes swipe {
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes ink-ring {
+  from {
+    opacity: 0.5;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.26);
+  }
+}
+@keyframes lift-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes word-up {
+  from {
+    transform: translateY(105%) rotate(4deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -100,6 +227,8 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
