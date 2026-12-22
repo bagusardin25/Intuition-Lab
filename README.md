@@ -5,6 +5,7 @@
 **Your grade says you understand physics. Your intuition might disagree.**
 
 [![Try the live lab](https://img.shields.io/badge/Try_the_live_lab-FFB020?style=for-the-badge)](https://intuition-lab-sigma.vercel.app)
+[![Watch the demo video](https://img.shields.io/badge/Watch_the_demo-121110?style=for-the-badge&logo=youtube&logoColor=FFB020)](https://youtu.be/bCG6nxuaWkQ)
 [![See the evaluation](https://img.shields.io/badge/See_the_evaluation-121110?style=for-the-badge)](https://intuition-lab-sigma.vercel.app/method#evaluation)
 
 <img src="docs/screenshots/predict-vs-real.gif" width="720" alt="A ball swings on a string. The string is cut at the top of the swing. The amber path shows a prediction that the ball flies on the way it was swinging; the white path shows what happens: it drops straight down.">
