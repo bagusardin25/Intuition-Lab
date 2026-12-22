@@ -26,12 +26,12 @@ Both reward the right answer. Neither tells a student which idea to fix.
 
 | | Step | What happens |
 |:---:|---|---|
-| **1** | **Predict** | The simulation pauses at the decisive moment. Pick what happens next and how sure you are. |
-| **2** | **Watch** | The real physics runs over your prediction. |
-| **3** | **Explain** | Say why in one sentence, in any language. The AI coach asks a question back. The lab shows its explanation only after that. |
-| **4** | **See your profile** | After up to eight predictions, see which of eight common intuitions you may still hold. |
+| **1** | **Predict** | The simulation pauses at the decisive moment. Pick what happens next. |
+| **2** | **Why** | Say how sure you are, and why, in one sentence and any language. That locks your answer. |
+| **3** | **Watch** | The real physics runs over your prediction. If the lab had a guess about you, you now learn when it was sealed: before you answered. |
+| **4** | **Reveal** | See if your prediction matched, and if the lab's guess came true. The AI coach asks a question back. The explanation opens last, when you ask for it. |
 
-No sign-up and no grades.
+After up to eight predictions, your profile shows which of eight common intuitions the lab confirmed. No sign-up and no grades.
 
 ### It catches the right answer with the wrong reason
 
@@ -62,7 +62,8 @@ We gave 4,000 simulated learners a known set of intuitions. **After eight predic
 |---|---|
 | Does it hold up when learners break the model's assumptions? | 72-81% in five stress tests |
 | Does choosing the next scenario help? | Not for accuracy: +0.1 points over a fixed order. With wrong starting averages it is 2.4 points worse |
-| When the profile calls an idea "likely", is it there? | 92% of the time. Testing each likely idea twice raised that from 89% and cost 1.6 points of overall accuracy |
+| When the profile confirms an idea, is it there? | 93% of the time. Naming every idea at 60% or more would be right 84% of the time. The price: 39% of the ideas that are there get confirmed, instead of 67% |
+| Does it confirm something for learners who hold none of the eight? | For 14% of them, instead of 42% |
 | Are the AI coach's tags right? | 93% are, and it finds 84% of the intuitions |
 | Does it accuse students who showed no wrong idea? | 0 times in 16 sentences |
 | Is the physics right? | Automated tests compare the runs with [textbook formulas](lib/physics/models.test.ts) |
@@ -71,7 +72,7 @@ Raw results: [profile](evidence/eval-report.json) · [coach](evidence/tagger-eva
 
 ## How it works
 
-Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. If the lab suspects an idea, the next scenario puts that idea to the test. If not, it picks the scenario that will teach it the most about you.
+Every prediction updates your profile. Every reason goes to the AI coach, which asks a question back and tells the profile which idea it heard. If the lab suspects an idea, it seals a guess about your next answer, and the next scenario puts that guess to the test. If not, it picks the scenario that will teach it the most about you.
 
 | Part | What it does | Code |
 |---|---|---|
@@ -99,7 +100,7 @@ npm run dev            # http://localhost:3000
 
 - **Not tested in class yet.** A two-week pilot is [planned](https://intuition-lab-sigma.vercel.app/method#pilot).
 - **The starting averages are assumptions** informed by the literature, not measured rates.
-- **The profile shows probabilities, not labels.** People reason differently in different situations.
+- **"Confirmed" means that one guess came true**, not that you always think this way. People reason differently in different situations.
 - **Twelve scenarios** cover only a slice of mechanics.
 - **Predictions and the profile stay in your browser.** Your reason and your answer to the coach, with the scenario and prediction, go to Anthropic's API for the coach's reply. The app stores no personal data.
 

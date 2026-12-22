@@ -7,10 +7,10 @@ import { ButtonLink } from "@/components/ui";
 import { MISCONCEPTION_LIST } from "@/lib/data/misconceptions";
 
 const STEPS = [
-  { n: "01", title: "Predict", body: "The setup plays and freezes at the decision moment. Pick what happens next and how sure you are." },
-  { n: "02", title: "Watch", body: "The real physics runs over your prediction, with live forces, speeds and a graph. The gap is the lesson." },
-  { n: "03", title: "Explain", body: "Say why in one sentence. An AI coach answers with a question, and the explanation opens once you have had a go." },
-  { n: "04", title: "Upgrade", body: "Your profile shows which intuitions to work on, and the predictions behind each one." },
+  { n: "01", title: "Predict", body: "The setup plays and freezes at the decision moment. Pick what happens next." },
+  { n: "02", title: "Why", body: "Say how sure you are, and why, in one sentence. That locks your answer." },
+  { n: "03", title: "Watch", body: "The real physics runs over your prediction. The gap is the lesson." },
+  { n: "04", title: "Reveal", body: "See if it matched. An AI coach asks a question back, and the explanation opens when you ask for it." },
 ];
 
 const ENGINE = [
@@ -96,7 +96,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <p className="text-sm font-semibold text-stage-text">How a scenario works</p>
           <h2 id="how" className="mt-2 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
-            Predict. Watch. Explain.
+            Say it first. Then watch.
           </h2>
           <StrobeRule className="mt-8 max-w-4xl" />
           <ol className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">

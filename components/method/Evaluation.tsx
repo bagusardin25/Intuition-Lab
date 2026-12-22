@@ -31,8 +31,8 @@ const td = "px-4 py-2.5";
 
 export function Evaluation() {
   const worse = report.conditions.filter((c) => gain(c, 5).high < 0 || gain(c, END).high < 0);
-  const cost = report.conditions.map((c) => c.secondLook.without.accuracy - c.secondLook.with.accuracy);
-  const hard = report.conditions.find((c) => c.id === "overconfident")!;
+  const { before, after } = main.labels;
+  const hard = report.conditions.find((c) => c.id === "overconfident")!.labels.after;
   const taggers: [string, TaggerMetrics][] = [
     ["Offline rules", tagger.rules.test],
     ...(tagger.claude ? ([[`AI coach (${tagger.claude.model})`, tagger.claude.test]] as [string, TaggerMetrics][]) : []),
@@ -101,12 +101,17 @@ export function Evaluation() {
         reach a clear profile before prediction {END}, so expect to make all {END}.
       </p>
 
-      <h3 className="pt-2 font-display text-xl font-bold text-ink">Why the lab tests a likely intuition twice</h3>
+      <h3 className="pt-2 font-display text-xl font-bold text-ink">Why a guess has to come true first</h3>
       <p>
-        One wrong answer can be a slip. With the second test, an intuition the lab calls likely was really there{" "}
-        <span className="font-semibold text-ink">{pct(main.secondLook.with.likelyRight)}</span> of the time, instead of {pct(main.secondLook.without.likelyRight)}. For
-        overconfident learners it is {pct(hard.secondLook.with.likelyRight)} instead of {pct(hard.secondLook.without.likelyRight)}. The price is{" "}
-        {(Math.min(...cost) * 100).toFixed(1)} to {(Math.max(...cost) * 100).toFixed(1)} points of overall accuracy. We chose to be wrong less often when we name an idea.
+        One wrong answer can be a slip, so the lab confirms an intuition only after a guess about it came true. For the simulated learners, a
+        confirmed intuition was really there <span className="font-semibold text-ink">{pct(after.precision)}</span> of the time. Naming everything
+        at 60% or more would be right {pct(before.precision)} of the time. Of the simulated learners who held none of the eight,{" "}
+        {pct(after.falseLabel)} still got a wrong name, instead of {pct(before.falseLabel)}. Overconfident ones are the hardest case, with{" "}
+        {pct(hard.precision)} and {pct(hard.falseLabel)}.
+      </p>
+      <p>
+        The price: the lab confirms only {pct(after.recall)} of the intuitions that are there, instead of {pct(before.recall)}. We chose to be wrong
+        less often when we name an idea.
       </p>
 
       <h3 className="pt-2 font-display text-xl font-bold text-ink">Reading explanations</h3>

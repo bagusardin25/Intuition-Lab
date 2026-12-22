@@ -157,7 +157,7 @@ export default function MethodPage() {
             probabilities.
           </li>
           <li>
-            <span className="text-ink">Explanations.</span> You give your reason before the lab explains anything. The AI
+            <span className="text-ink">Explanations.</span> You give your reason before you see what happens. The AI
             coach tags it, and a tag counts as evidence (it multiplies the odds by at most 10). A right answer with a wrong
             reason is not counted in your favour. A wrong answer with real physics that misses a stated condition, such as
             friction on ice that has none, is not counted against you. Your answer to the coach’s question changes nothing.
@@ -172,8 +172,9 @@ export default function MethodPage() {
             guess left to make, every probability is below 20% or above 80% and nothing likely was tested only once.
           </li>
           <li>
-            <span className="text-ink">Words.</span> The profile says “likely” from 80%, and only after two scenarios. Before
-            that it says “possible, tested once”.
+            <span className="text-ink">Words.</span> The profile calls an intuition confirmed only after a sealed guess about
+            it came true. Until then the word is suspected. A right answer with a right reason, in a scenario that tests the
+            intuition, clears it.
           </li>
         </ol>
         <SealedGuess />
@@ -242,7 +243,7 @@ export default function MethodPage() {
       <Section id="limits" eyebrow="06" title="Honest limits">
         <ul className="list-disc space-y-2 pl-5">
           <li>Simulated learners show the engine works as designed. They do not show that students learn more.</li>
-          <li>Intuitions are situation-dependent. The profile is a set of probabilities, not a label.</li>
+          <li>Intuitions are situation-dependent. “Confirmed” means that one guess came true, not that you always think this way.</li>
           <li>Priors are assumptions. Eight intuitions and twelve items cover a slice of mechanics only.</li>
           <li>The offline coach (used when AI is unavailable) recognises only common phrasings.</li>
           <li>The coach replies in your language. Its replies are checked for giving the answer away, but that check reads English best.</li>
