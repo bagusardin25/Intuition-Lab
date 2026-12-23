@@ -1,4 +1,4 @@
-// Shared types for Intuition Lab (PRD §7-8). Used by the UI, the engine, the API and the eval.
+// Shared types for Intuition Lab. Used by the UI, the engine, the API and the eval.
 
 import type { Frame } from "@/lib/physics/core";
 import type { Built, Params } from "@/lib/physics/models";

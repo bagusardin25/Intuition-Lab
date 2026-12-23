@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 344" role="img" aria-label="What happens after each answer. You answer with a path, how sure you are, and why. The AI coach reads the reason. The profile works out how likely each of eight ideas is. If one idea looks likely, the lab seals a guess about your next answer. If none does, it picks the scenario likely to tell the most. Then you see the next scenario and answer. If a guess was sealed, the slip opens: confirmed or missed." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs>
+<marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.5L10 5L0 9.5z" fill="#5e5a51"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="759" height="343" rx="12" fill="#fffdf8" stroke="#d8cdb9"/>
+<text x="24" y="38" font-size="19" font-weight="700" fill="#121110">What happens after each answer</text>
+<text x="24" y="62" font-size="14" fill="#5e5a51">The lab seals its guess before it shows you the next scenario.</text>
+
+<g fill="none" stroke="#5e5a51" stroke-width="1.5" marker-end="url(#tip)">
+<path d="M170 138H370"/>
+<path d="M170 199H200"/>
+<path d="M336 199H370"/>
+<path d="M516 154H546V141H564"/>
+<path d="M516 204H546V227H564"/>
+<path d="M742 141V292H97V230"/>
+</g>
+<path d="M734 141H742M734 227H742" fill="none" stroke="#5e5a51" stroke-width="1.5"/>
+
+<g fill="#f5efe2" stroke="#121110" stroke-width="1.5">
+<rect x="24" y="112" width="146" height="116" rx="10"/>
+<rect x="202" y="170" width="134" height="58" rx="10"/>
+<rect x="372" y="112" width="144" height="116" rx="10"/>
+<rect x="566" y="198" width="168" height="58" rx="10"/>
+<rect x="566" y="112" width="168" height="58" rx="10" fill="#ffb020"/>
+</g>
+
+<g font-size="15" font-weight="700" fill="#121110" text-anchor="middle">
+<text x="97" y="156">You answer</text>
+<text x="269" y="195">AI coach</text>
+<text x="444" y="156">Profile</text>
+<text x="650" y="137">Seal a guess</text>
+<text x="650" y="223">Pick the scenario</text>
+</g>
+<g font-size="13.5" fill="#3d3a34" text-anchor="middle">
+<text x="97" y="179">a path, how sure</text>
+<text x="97" y="197">you are, and why</text>
+<text x="269" y="214">reads the reason</text>
+<text x="444" y="179">how likely is each</text>
+<text x="444" y="197">of eight ideas?</text>
+<text x="650" y="156" fill="#121110">about your next answer</text>
+<text x="650" y="242">likely to tell the most</text>
+</g>
+<g font-size="13" fill="#5e5a51">
+<text x="566" y="103">One idea looks likely</text>
+<text x="566" y="189">None does</text>
+<text x="112" y="315">You answer the next one. If a guess was sealed, the slip opens: confirmed or missed.</text>
+</g>
+</svg>

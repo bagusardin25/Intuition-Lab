@@ -1,4 +1,4 @@
-// Runtime validation for the API boundary (PRD §8). The matching TypeScript types live in lib/types.ts.
+// Runtime validation for the API boundary. The matching TypeScript types live in lib/types.ts.
 
 import { z } from "zod";
 import { CODES } from "@/lib/types";

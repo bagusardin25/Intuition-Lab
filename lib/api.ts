@@ -1,4 +1,4 @@
-// API client matching PRD §8. If the server is unreachable or refuses, the offline coach answers in the browser.
+// Calls the coach's two API routes. If the server is unreachable or refuses, the offline coach answers in the browser.
 // NEXT_PUBLIC_USE_MOCK=true skips the server entirely (UI work); a short delay keeps the loading states real.
 
 import { fallbackClosing, fallbackExplain } from "@/lib/coach/fallback";
